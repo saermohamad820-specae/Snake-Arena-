@@ -68,7 +68,22 @@ button{border:0;border-radius:30px;padding:13px 20px;background:#17664f;color:wh
 <button onclick="restart()" id="againButton">العب مجدداً</button>
 </div>
 
+<script> 
+  
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+const SUPABASE_URL = "https://pafnwsisvqvnxdpxhjlf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 
