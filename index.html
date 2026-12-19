@@ -7,20 +7,30 @@
 <title>Snake Arena</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#070b13;color:#fff;font-family:Arial,sans-serif;text-align:center}
-header{padding:18px;background:#101a2b;border-bottom:1px solid #263650}
-h1{color:#21e6a1;margin:5px}
-.panel{max-width:900px;margin:15px auto;padding:15px;background:#111c2d;border:1px solid #263650;border-radius:16px}
-button,select{background:#10b981;color:#04130e;border:0;border-radius:9px;padding:12px 18px;font-weight:bold;margin:5px;cursor:pointer}
-button:disabled{opacity:.5}
-canvas{display:block;width:100%;max-width:600px;height:auto;margin:12px auto;background:#080e19;border:2px solid #1d3b50;border-radius:12px}
-.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-.stat{background:#1b2a40;padding:12px;border-radius:10px;min-width:110px}
-#status{color:#21e6a1;margin:10px}
-#players{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px}
-.player{background:#1b2a40;padding:9px;border-radius:8px;font-size:13px}
-.controls button{font-size:20px;min-width:55px}
-small{color:#9db1c9}
+body{margin:0;background:#050914;color:white;font-family:Arial;text-align:center}
+header{padding:22px;background:#0c1729;border-bottom:1px solid #24516b}
+h1{color:#21f0ad;text-shadow:0 0 15px #21f0ad;margin:5px}
+.panel{width:calc(100% - 20px);max-width:900px;margin:16px auto;padding:16px;background:linear-gradient(145deg,#14243b,#0a1426);border:1px solid #294b68;border-radius:18px}
+button,select{padding:12px 17px;margin:5px;border:0;border-radius:10px;font-weight:bold;cursor:pointer}
+button{background:linear-gradient(135deg,#24edac,#0da77c);color:#04140e}
+select{background:#1b304b;color:white}
+#status{color:#21f0ad;min-height:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{padding:12px 4px;background:#1c3049;border-radius:12px;color:#c7d9ec}
+.stat b{display:block;color:#21f0ad;font-size:23px;margin-top:5px}
+.game-wrap{max-width:620px;width:100%;margin:12px auto;padding:6px;border-radius:18px;background:linear-gradient(135deg,#21f0ad,#258de9,#a15aff);box-shadow:0 0 30px #21e6a144}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:#07111e;border-radius:13px}
+.controls{display:grid;grid-template-columns:repeat(3,65px);justify-content:center;gap:7px;margin:15px auto}
+.controls button{width:65px;height:52px;margin:0;padding:4px;font-size:23px;background:#203d5c;color:white;border:1px solid #52779a}
+.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+small{color:#9db2cd;line-height:1.8}
+#players{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.player{padding:10px;background:#1a2e47;border:1px solid #35516c;border-radius:10px;font-size:13px}
+.player strong{display:block;margin-bottom:5px}
+.rules p{color:#c6d8e9}
+.rules strong{color:#21f0ad}
+.footer{padding:20px;color:#8298b5;font-size:12px}
+@media(max-width:480px){.panel{padding:12px}.stat{font-size:12px}}
 </style>
 </head>
 <body>
@@ -34,197 +44,259 @@ small{color:#9db1c9}
 <h3 id="roomTitle">إعداد المباراة</h3>
 <label id="countLabel">عدد اللاعبين:</label>
 <select id="playerCount">
-<option>4</option><option>5</option><option>6</option>
-<option>8</option><option>10</option><option>12</option>
-<option>15</option><option>20</option>
+<option value="4">4</option><option value="5">5</option>
+<option value="6">6</option><option value="8">8</option>
+<option value="10">10</option><option value="12">12</option>
+<option value="15">15</option><option value="20">20</option>
 </select>
 <button onclick="startGame()" id="startBtn">ابدأ المباراة</button>
 <button onclick="resetGame()" id="resetBtn">إعادة</button>
 <p id="status">اختر عدد اللاعبين وابدأ اللعب</p>
 <div class="stats">
-<div class="stat">🏆 <span id="scoreLabel">نقاطك</span><br><b id="score">0</b></div>
-<div class="stat">👥 <span id="playersLabel">اللاعبون</span><br><b id="total">4</b></div>
-<div class="stat">🍎 <span id="foodLabel">الطعام</span><br><b id="foodCount">0</b></div>
+<div class="stat">🏆 <span id="scoreLabel">نقاطك</span><b id="score">0</b></div>
+<div class="stat">👥 <span id="playersLabel">اللاعبون</span><b id="total">4</b></div>
+<div class="stat">🍎 <span id="foodLabel">الطعام</span><b id="foodCount">0</b></div>
 </div>
 </div>
 
 <div class="panel">
-<canvas id="game" width="600" height="600"></canvas>
+<h3>⚡ <span id="arenaTitle">ساحة المعركة</span></h3>
+<div class="game-wrap"><canvas id="game" width="600" height="600"></canvas></div>
 <div class="controls">
-<button onclick="turn('up')">⬆️</button><br>
-<button onclick="turn('left')">⬅️</button>
-<button onclick="turn('down')">⬇️</button>
-<button onclick="turn('right')">➡️</button>
+<button class="up" onclick="turn('up')">⬆️</button>
+<button class="left" onclick="turn('left')">⬅️</button>
+<button class="down" onclick="turn('down')">⬇️</button>
+<button class="right" onclick="turn('right')">➡️</button>
 </div>
-<small>استخدم الأسهم أو أزرار التحكم لتحريك الثعبان</small>
+<small id="help">استخدم الأسهم أو الأزرار لتحريك الثعبان</small>
 </div>
 
 <div class="panel">
-<h3 id="listTitle">قائمة اللاعبين</h3>
+<h3 id="listTitle">🏅 قائمة اللاعبين</h3>
 <div id="players"></div>
 </div>
 
-<div class="panel">
+<div class="panel rules">
 <h3>قواعد المنصة | Platform Rules</h3>
-<p>رسوم الدخول المخططة: 10 USDT لكل لاعب</p>
-<p>عمولة المنصة: 10% من أرباح الفوز</p>
-<p>المباراة: من 4 إلى 20 لاعباً</p>
-<small>هذه النسخة واجهة تشغيل محلية. اللاعبين الآخرين محاكاة وليست اتصالاً حقيقياً. لا يوجد إيداع أو سحب أموال حقيقي في هذا الملف.</small>
+<p>رسوم الدخول المخططة: <strong>10 USDT</strong> لكل لاعب</p>
+<p>عمولة المنصة: <strong>10%</strong> من أرباح الفوز</p>
+<p>المباراة: <strong>من 4 إلى 20 لاعباً</strong></p>
+<small>نسخة محلية: اللاعبون الآخرون محاكاة وليسوا متصلين بالإنترنت. لا يوجد إيداع أو سحب حقيقي في هذا الملف.</small>
 </div>
+<div class="footer">SNAKE ARENA • PLAY • COMPETE • WIN</div>
 
 <script>
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
-const size=20, cells=30;
-let snakes=[], food={}, score=0, running=false, timer=null;
-let direction="right", nextDirection="right";
-let lang="ar";
-const colors=["#21e6a1","#ff6384","#ffd166","#4dabf7","#c77dff",
-"#ff9f43","#00d2d3","#f368e0","#a3cb38","#ee5253",
-"#48dbfb","#feca57","#5f27cd","#01a3a4","#ff9ff3",
-"#54a0ff","#10ac84","#c8d6e5","#ff6b6b","#f9ca24"];
+const N=30,CELL=20;
+const colors=["#20f0ad","#ff557d","#ffd166","#42baff","#b77cff","#ff9f43","#00d2d3","#f368e0","#a3cb38","#ee5253","#48dbfb","#feca57","#9b72ff","#01c8a0","#ff9ff3","#54a0ff","#10ac84","#d5e5ff","#ff6b6b","#f9ca24"];
+let snakes=[],food=null,score=0,running=false,timer=null;
+let direction="right",nextDirection="right",lang="ar",tickNumber=0;
+const opposite={up:"down",down:"up",left:"right",right:"left"};
+
+function next(p,d){
+ return {x:p.x+(d==="right"?1:d==="left"?-1:0),y:p.y+(d==="down"?1:d==="up"?-1:0)};
+}
 
 function makeSnake(i){
- const x=3+(i%5)*5;
- const y=3+Math.floor(i/5)*6;
- return {
-  name:i===0?"أنت":"لاعب "+(i+1),
-  body:[{x,y},{x:x-1,y},{x:x-2,y}],
-  dir:i===0?"right":["left","right","up","down"][i%4],
-  color:colors[i],alive:true,points:0
- };
+ const positions=[[3,3],[23,26],[26,3],[3,26],[14,3],[14,26],[3,14],[26,14],[9,9],[20,20],[20,9],[9,20],[14,14],[5,5],[24,24],[24,5],[5,24],[14,7],[7,14],[22,14]];
+ const [x,y]=positions[i];
+ const d=i===0?"right":(["right","left","down","up"][i%4]);
+ return {name:i===0?(lang==="ar"?"أنت":"You"):(lang==="ar"?"لاعب ":"Player ")+(i+1),body:[{x,y},next({x,y},opposite[d]),next(next({x,y},opposite[d]),opposite[d])],dir:d,color:colors[i],alive:true,points:0};
 }
+
 function createFood(){
- let p;
- do{
-  p={x:Math.floor(Math.random()*cells),y:Math.floor(Math.random()*cells)};
- }while(snakes.some(s=>s.body.some(b=>b.x===p.x&&b.y===p.y)));
- food=p;
+ for(let i=0;i<1000;i++){
+  const p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};
+  if(!snakes.some(s=>s.body.some(b=>b.x===p.x&&b.y===p.y))){food=p;return;}
+ }
+ food={x:15,y:15};
 }
+
 function startGame(){
- resetGame(false);
- let count=Number(document.getElementById("playerCount").value);
- snakes=Array.from({length:count},(_,i)=>makeSnake(i));
- score=0;direction="right";nextDirection="right";
- createFood();running=true;
- document.getElementById("status").textContent=
- lang==="ar"?"المباراة بدأت!":"Match started!";
- updateUI();draw();
  clearInterval(timer);
- timer=setInterval(tick,145);
+ const count=Number(document.getElementById("playerCount").value);
+ snakes=Array.from({length:count},(_,i)=>makeSnake(i));
+ score=0;direction="right";nextDirection="right";tickNumber=0;
+ createFood();running=true;
+ statusText(lang==="ar"?"بدأت المباراة! تحرك الآن":"Match started!");
+ updateUI();draw();
+ timer=setInterval(tick,135);
 }
-function resetGame(clear=true){
- clearInterval(timer);running=false;
- if(clear){snakes=[];score=0;updateUI();draw();}
- document.getElementById("status").textContent=
- lang==="ar"?"المباراة متوقفة":"Game stopped";
+
+function resetGame(){
+ clearInterval(timer);running=false;snakes=[];score=0;food=null;
+ direction="right";nextDirection="right";
+ statusText(lang==="ar"?"المباراة متوقفة":"Game stopped");
+ updateUI();draw();
 }
+
+function statusText(t){document.getElementById("status").textContent=t;}
+
 function turn(d){
- const opposite={up:"down",down:"up",left:"right",right:"left"};
- if(d!==opposite[direction])nextDirection=d;
+ if(running&&d!==opposite[direction])nextDirection=d;
 }
+
 document.addEventListener("keydown",e=>{
- const keys={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};
+ const keys={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
  if(keys[e.key]){e.preventDefault();turn(keys[e.key]);}
 });
+
 function botMove(s){
- let head=s.body[0],dx=food.x-head.x,dy=food.y-head.y;
- let choices=[];
- if(Math.abs(dx)>Math.abs(dy))choices.push(dx>0?"right":"left",dy>0?"down":"up");
- else choices.push(dy>0?"down":"up",dx>0?"right":"left");
- choices.push("up","down","left","right");
- const opposite={up:"down",down:"up",left:"right",right:"left"};
- for(let d of choices){
+ const h=s.body[0],dx=food.x-h.x,dy=food.y-h.y;
+ let choices=Math.abs(dx)>Math.abs(dy)?
+ [dx>0?"right":"left",dy>0?"down":"up"]:
+ [dy>0?"down":"up",dx>0?"right":"left"];
+ choices.push("up","right","down","left");
+ for(const d of choices){
   if(d===opposite[s.dir])continue;
-  let p=next(head,d);
-  if(p.x>=0&&p.y>=0&&p.x<cells&&p.y<cells){
-   s.dir=d;return;
-  }
+  const p=next(h,d);
+  if(p.x>=0&&p.y>=0&&p.x<N&&p.y<N){s.dir=d;return;}
  }
 }
-function next(p,d){
- return {x:p.x+(d==="right"?1:d==="left"?-1:0),
- y:p.y+(d==="down"?1:d==="up"?-1:0)};
-}
+
 function tick(){
  if(!running)return;
- snakes.forEach((s,i)=>{
-  if(!s.alive)return;
-  if(i===0)s.dir=nextDirection;else botMove(s);
-  let head=next(s.body[0],s.dir);
-  let ate=head.x===food.x&&head.y===food.y;
-  let hit=head.x<0||head.y<0||head.x>=cells||head.y>=cells;
-  snakes.forEach(other=>{
-   other.body.slice(0,ate?-0: -1).forEach(part=>{
-    if(part.x===head.x&&part.y===head.y)hit=true;
-   });
-  });
-  if(hit){s.alive=false;return;}
-  s.body.unshift(head);
-  if(ate){
-   s.points++;
-   if(i===0)score++;
-   createFood();
-  }else s.body.pop();
+ tickNumber++;
+ const plans=snakes.map((s,i)=>{
+  if(!s.alive)return null;
+  if(i===0)s.dir=nextDirection;
+  else if(tickNumber%2===0)botMove(s);
+  const head=next(s.body[0],s.dir);
+  return {s,i,head,ate:head.x===food.x&&head.y===food.y,hit:head.x<0||head.y<0||head.x>=N||head.y>=N};
  });
+
+ // فحص اصطدام الأجسام
+ for(const p of plans){
+  if(!p||p.hit)continue;
+  for(const other of snakes){
+   if(!other.alive)continue;
+   const op=plans.find(q=>q&&q.s===other);
+   const body=op&&op.ate?other.body:other.body.slice(0,-1);
+   if(body.some(b=>b.x===p.head.x&&b.y===p.head.y)){p.hit=true;break;}
+  }
+ }
+ // فحص اصطدام الرؤوس
+ for(let i=0;i<plans.length;i++){
+  const a=plans[i];if(!a||a.hit)continue;
+  for(let j=i+1;j<plans.length;j++){
+   const b=plans[j];
+   if(b&&!b.hit&&a.head.x===b.head.x&&a.head.y===b.head.y){a.hit=true;b.hit=true;}
+  }
+ }
+
+ for(const p of plans){
+  if(!p)continue;
+  if(p.hit){p.s.alive=false;continue;}
+  p.s.body.unshift(p.head);
+  if(p.ate){
+   p.s.points++;
+   if(p.i===0)score++;
+   createFood();
+  }else p.s.body.pop();
+ }
+
+ const alive=snakes.filter(s=>s.alive).length;
  if(!snakes[0]?.alive){
   running=false;clearInterval(timer);
-  document.getElementById("status").textContent=
-   lang==="ar"?"انتهت المباراة! اضغط إعادة للبدء":"Game over! Press reset.";
- }
- if(snakes.filter(s=>s.alive).length<=1){
+  statusText(lang==="ar"?"انتهت المباراة! لقد خرجت من المنافسة.":"Game over! You are out.");
+ }else if(alive<=1){
   running=false;clearInterval(timer);
-  document.getElementById("status").textContent=
-   lang==="ar"?"انتهت المباراة":"Match finished";
+  statusText(lang==="ar"?"انتهت المباراة!":"Match finished!");
  }
  updateUI();draw();
 }
-function draw(){
- ctx.fillStyle="#080e19";ctx.fillRect(0,0,600,600);
- ctx.strokeStyle="#142338";ctx.lineWidth=.5;
+
+function drawBackground(){
+ ctx.fillStyle="#07111e";ctx.fillRect(0,0,600,600);
+ ctx.strokeStyle="#18314a";ctx.lineWidth=.65;
  for(let i=0;i<=600;i+=20){
   ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,600);ctx.stroke();
   ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(600,i);ctx.stroke();
  }
- if(food){
-  ctx.fillStyle="#ff4d6d";ctx.beginPath();
-  ctx.arc(food.x*20+10,food.y*20+10,8,0,Math.PI*2);ctx.fill();
- }
- snakes.forEach(s=>{
-  if(!s.alive)return;
-  s.body.forEach((p,i)=>{
-   ctx.fillStyle=s.color;
-   ctx.fillRect(p.x*20+1,p.y*20+1,18,18);
-   if(i===0){
-    ctx.fillStyle="#06111a";
-    ctx.fillRect(p.x*20+5,p.y*20+5,3,3);
-    ctx.fillRect(p.x*20+12,p.y*20+5,3,3);
-   }
-  });
- });
+ const glow=ctx.createRadialGradient(300,300,80,300,300,430);
+ glow.addColorStop(0,"#0b294022");glow.addColorStop(1,"#05091499");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,600,600);
 }
+
+function drawFood(){
+ if(!food)return;
+ const x=food.x*20+10,y=food.y*20+10;
+ const pulse=1+Math.sin(Date.now()/130)*.13;
+ ctx.save();ctx.shadowColor="#ff3d78";ctx.shadowBlur=25;
+ const g=ctx.createRadialGradient(x-3,y-4,1,x,y,10*pulse);
+ g.addColorStop(0,"#fff");g.addColorStop(.3,"#ffb0c8");g.addColorStop(1,"#ff2867");
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,8*pulse,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;ctx.strokeStyle="#a9ffb5";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(x,y-7);ctx.quadraticCurveTo(x+3,y-14,x+7,y-12);ctx.stroke();
+ ctx.restore();
+}
+
+function drawSnake(s){
+ if(!s.alive)return;
+ ctx.save();
+ for(let i=s.body.length-1;i>=0;i--){
+  const p=s.body[i],x=p.x*20+10,y=p.y*20+10,head=i===0;
+  ctx.shadowColor=s.color;ctx.shadowBlur=head?20:12;
+  const grad=ctx.createRadialGradient(x-4,y-5,1,x,y,11);
+  grad.addColorStop(0,"#ffffff");grad.addColorStop(.18,s.color);grad.addColorStop(1,s.color+"88");
+  ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,head?9:8,0,Math.PI*2);ctx.fill();
+  if(head){
+   ctx.shadowBlur=0;ctx.fillStyle="#06111b";
+   let ex1=x-3,ex2=x+3,ey=y-3;
+   if(s.dir==="up"){ey=y-4;ex1=x-4;ex2=x+4;}
+   if(s.dir==="down"){ey=y+3;ex1=x-4;ex2=x+4;}
+   if(s.dir==="left"){ex1=x-4;ex2=x-4;ey=y-3;}
+   if(s.dir==="right"){ex1=x+4;ex2=x+4;ey=y-3;}
+   ctx.beginPath();ctx.arc(ex1,ey,1.8,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.arc(ex2,ey+5,1.8,0,Math.PI*2);ctx.fill();
+  }
+ }
+ ctx.restore();
+}
+
+function draw(){
+ drawBackground();drawFood();snakes.forEach(drawSnake);
+ if(!running&&snakes.length===0){
+  ctx.textAlign="center";ctx.fillStyle="#21f0ad";
+  ctx.font="bold 27px Arial";ctx.shadowColor="#21f0ad";ctx.shadowBlur=18;
+  ctx.fillText("SNAKE ARENA",300,280);
+  ctx.shadowBlur=0;ctx.font="16px Arial";ctx.fillStyle="#a8bfd8";
+  ctx.fillText(lang==="ar"?"اضغط ابدأ المباراة للعب":"Press Start Match to play",300,320);
+ }
+}
+
 function updateUI(){
  document.getElementById("score").textContent=score;
  document.getElementById("total").textContent=snakes.length||document.getElementById("playerCount").value;
  document.getElementById("foodCount").textContent=snakes.reduce((a,s)=>a+s.points,0);
- document.getElementById("players").innerHTML=snakes.map((s,i)=>
- `<div class="player" style="border-right:4px solid ${s.color}">
- ${s.name}<br>${s.alive?"🟢":"🔴"} ${s.points} نقاط
- </div>`).join("");
+ document.getElementById("players").innerHTML=snakes.map(s=>
+ `<div class="player" style="border-top:3px solid ${s.color}">
+ <strong>${s.name}</strong>${s.alive?"🟢":"🔴"}
+ <br>${s.points} ${lang==="ar"?"نقاط":"points"}</div>`).join("");
 }
+
 function changeLanguage(){
  lang=lang==="ar"?"en":"ar";
+ document.documentElement.lang=lang;
  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- document.getElementById("roomTitle").textContent=lang==="ar"?"إعداد المباراة":"Match Setup";
- document.getElementById("countLabel").textContent=lang==="ar"?"عدد اللاعبين:":"Players:";
- document.getElementById("startBtn").textContent=lang==="ar"?"ابدأ المباراة":"Start Match";
- document.getElementById("resetBtn").textContent=lang==="ar"?"إعادة":"Reset";
- document.getElementById("scoreLabel").textContent=lang==="ar"?"نقاطك":"Your score";
- document.getElementById("playersLabel").textContent=lang==="ar"?"اللاعبون":"Players";
- document.getElementById("foodLabel").textContent=lang==="ar"?"الطعام":"Food";
- document.getElementById("listTitle").textContent=lang==="ar"?"قائمة اللاعبين":"Players List";
- document.getElementById("status").textContent=lang==="ar"?"اختر عدد اللاعبين وابدأ اللعب":"Choose players and start";
+ const labels={
+  roomTitle:["إعداد المباراة","Match Setup"],
+  countLabel:["عدد اللاعبين:","Players:"],
+  startBtn:["ابدأ المباراة","Start Match"],
+  resetBtn:["إعادة","Reset"],
+  scoreLabel:["نقاطك","Your Score"],
+  playersLabel:["اللاعبون","Players"],
+  foodLabel:["الطعام","Food"],
+  arenaTitle:["ساحة المعركة","Battle Arena"],
+  help:["استخدم الأسهم أو الأزرار لتحريك الثعبان","Use arrows or buttons to move"],
+  listTitle:["قائمة اللاعبين","Players List"]
+ };
+ for(const id in labels)document.getElementById(id).textContent=labels[id][lang==="ar"?0:1];
+ statusText(running?(lang==="ar"?"المباراة مستمرة!":"Match in progress!"):(lang==="ar"?"اختر عدد اللاعبين وابدأ اللعب":"Choose players and start"));
+ updateUI();
 }
+
 document.getElementById("playerCount").addEventListener("change",()=>{
  document.getElementById("total").textContent=document.getElementById("playerCount").value;
 });
