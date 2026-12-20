@@ -4,64 +4,248 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Snake Arena | Admin</title>
+<title>Snake Arena | Owner Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#070b13;color:white;font-family:Arial,sans-serif;padding:20px}
-main{max-width:650px;margin:40px auto}
-.card{background:#111c2d;border:1px solid #263650;border-radius:16px;padding:22px;margin-bottom:15px}
+body{margin:0;background:#070b13;color:#fff;font-family:Arial,sans-serif;padding:15px}
+main{max-width:1100px;margin:20px auto}
+.card{background:#111c2d;border:1px solid #263650;border-radius:15px;padding:18px;margin-bottom:15px}
 h1{color:#21e6a1;text-align:center}
+h2{font-size:19px;color:#21e6a1}
 input{width:100%;padding:14px;margin:8px 0;border-radius:9px;border:1px solid #34465e;background:#080e19;color:white}
-button{padding:13px 20px;border:0;border-radius:9px;background:#10b981;color:#04130e;font-weight:bold;cursor:pointer;width:100%;margin-top:10px}
-.hidden{display:none}
-#status{padding:12px;text-align:center;color:#21e6a1}
-.item{background:#1b2a40;padding:15px;border-radius:10px;margin:10px 0}
+button{padding:12px;border:0;border-radius:9px;background:#10b981;color:#04130e;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1}
+.logout{background:#ef4444;color:white}
+.hidden{display:none!important}
+#status{text-align:center;padding:12px;color:#21e6a1;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.stat{background:#1b2a40;padding:17px;border-radius:12px;border:1px solid #34465e}
+.stat small{color:#a8b8ce}
+.stat strong{display:block;font-size:24px;color:#21e6a1;margin-top:10px;overflow-wrap:anywhere}
+.item{background:#1b2a40;padding:13px;border-radius:10px;margin:9px 0;overflow-wrap:anywhere}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:450px;font-size:13px}
+th,td{padding:11px;text-align:right;border-bottom:1px solid #34465e;max-width:230px;overflow-wrap:anywhere}
+th{color:#21e6a1;background:#17243a}
+td{color:#dce7f5}
+.muted{color:#9aacc3;font-size:13px}
+.error{color:#ff8585}
+.success{color:#21e6a1}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.section-title button{width:auto}
+footer{text-align:center;color:#71839c;padding:20px}
 </style>
 </head>
 <body>
 <main>
+
 <div class="card">
 <h1>🐍 SNAKE ARENA</h1>
-<h2 style="text-align:center">لوحة تحكم المالك ADMIN</h2>
+<h2 style="text-align:center">👑 لوحة تحكم المالك</h2>
 
 <div id="login">
 <p>تسجيل دخول المالك</p>
 <input id="email" type="email" placeholder="البريد الإلكتروني">
 <input id="password" type="password" placeholder="كلمة المرور">
-<button onclick="login()">دخول الإدارة</button>
+<button style="width:100%" onclick="login()">دخول الإدارة</button>
 </div>
 
 <div id="dashboard" class="hidden">
-<h2>مرحباً بك يا مالك اللعبة 👑</h2>
-<div class="item">صلاحية الحساب: <b>OWNER</b></div>
-<div class="item">حالة لوحة الإدارة: <b>متصل</b></div>
-<div class="item">إدارة اللاعبين: سيتم ربطها بالخطوة التالية</div>
-<div class="item">إدارة المباريات: سيتم ربطها بالخطوة التالية</div>
-<div class="item">إدارة طلبات السحب: سيتم ربطها بالخطوة التالية</div>
-<button onclick="logout()">تسجيل الخروج</button>
+
+<div class="item">
+مرحباً بك يا مالك اللعبة 👑
+<br>
+صلاحية الحساب: <b class="success">OWNER</b>
+<br>
+حالة الإدارة: <b class="success">متصل</b>
+</div>
+
+<div class="actions">
+<button onclick="loadDashboard()">🔄 تحديث البيانات</button>
+<button class="logout" onclick="logout()">تسجيل الخروج</button>
+</div>
+
+<p id="ownerInfo" class="muted"></p>
+
 </div>
 <p id="status"></p>
 </div>
+
+<div id="adminContent" class="hidden">
+
+<div class="card">
+<h2>📊 الإحصائيات العامة</h2>
+<div class="stats">
+<div class="stat">
+<small>عدد اللاعبين</small>
+<strong id="playersCount">—</strong>
+</div>
+<div class="stat">
+<small>عدد المحافظ</small>
+<strong id="walletsCount">—</strong>
+</div>
+<div class="stat">
+<small>إجمالي الأرصدة المتاحة</small>
+<strong id="availableTotal">—</strong>
+</div>
+<div class="stat">
+<small>الأرصدة المحجوزة</small>
+<strong id="lockedTotal">—</strong>
+</div>
+<div class="stat">
+<small>عدد المباريات</small>
+<strong id="matchesCount">—</strong>
+</div>
+<div class="stat">
+<small>طلبات السحب</small>
+<strong id="withdrawalsCount">—</strong>
+</div>
+<div class="stat">
+<small>طلبات السحب المعلقة</small>
+<strong id="pendingCount">—</strong>
+</div>
+<div class="stat">
+<small>عدد الإحالات</small>
+<strong id="referralsCount">—</strong>
+</div>
+</div>
+<p class="muted">الأرقام المعروضة تُحسب من السجلات التي تسمح صلاحيات قاعدة البيانات بقراءتها.</p>
+</div>
+
+<div class="card">
+<h2>💰 خزينة المنصة</h2>
+<div class="item">
+عمولة المنصة:
+<strong id="commission">—</strong>
+</div>
+<div class="item">
+إجمالي رسوم المباريات:
+<strong id="feesTotal">—</strong>
+</div>
+<div class="item">
+إجمالي مدفوعات الفائزين:
+<strong id="payoutTotal">—</strong>
+</div>
+<div class="item">
+إجمالي الجوائز:
+<strong id="prizeTotal">—</strong>
+</div>
+<p class="muted">هذه إحصائيات السجلات وليست رصيد المحفظة النقدية الفعلي.</p>
+</div>
+
+<div class="card">
+<div class="section-title">
+<h2>👥 اللاعبون</h2>
+</div>
+<div id="playersData">جارٍ التحميل...</div>
+</div>
+
+<div class="card">
+<h2>💳 المحافظ والأرصدة</h2>
+<div id="walletsData">جارٍ التحميل...</div>
+</div>
+
+<div class="card">
+<h2>📥 سجل الإيداعات والمعاملات</h2>
+<div id="ledgerData">جارٍ التحميل...</div>
+</div>
+
+<div class="card">
+<h2>🏆 المباريات والجوائز</h2>
+<div id="matchesData">جارٍ التحميل...</div>
+</div>
+
+<div class="card">
+<h2>💸 طلبات السحب</h2>
+<div id="withdrawalsData">جارٍ التحميل...</div>
+</div>
+
+<div class="card">
+<h2>🤝 الإحالات</h2>
+<div id="referralsData">جارٍ التحميل...</div>
+</div>
+
+<div class="card">
+<h2>⚙️ إعدادات اللعبة</h2>
+<div id="settingsData">جارٍ التحميل...</div>
+</div>
+
+</div>
+
+<footer>Snake Arena © Owner Control Panel</footer>
 </main>
 
 <script>
-const SUPABASE_URL = "https://pafnwsisvqvnxdpxhjlf.supabase.co";
-const SUPABASE_KEY = "sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
+const SUPABASE_URL =
+"https://pafnwsisvqvnxdpxhjlf.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
 
 const client = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
-const statusBox = document.getElementById("status");
+const $ = id => document.getElementById(id);
+
+let ownerId = null;
+
+function safe(value){
+  if(value === null || value === undefined) return "—";
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function number(value){
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function total(rows,key){
+  return rows.reduce((sum,row)=>sum+number(row[key]),0);
+}
+
+function format(value){
+  return number(value).toLocaleString("en-US",{
+    maximumFractionDigits:4
+  });
+}
+
+function setStatus(message,error=false){
+  $("status").textContent=message;
+  $("status").className=error?"error":"success";
+}
+
+function showLogin(){
+  $("login").classList.remove("hidden");
+  $("dashboard").classList.add("hidden");
+  $("adminContent").classList.add("hidden");
+}
+
+function showDashboard(){
+  $("login").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("adminContent").classList.remove("hidden");
+}
 
 async function checkOwner(){
-  statusBox.textContent = "جارٍ التحقق من الحساب...";
-  const {data:{session},error} = await client.auth.getSession();
+  setStatus("جارٍ التحقق من حساب المالك...");
+
+  const {data:{session},error} =
+    await client.auth.getSession();
 
   if(error || !session){
     showLogin();
+    setStatus("يرجى تسجيل الدخول.");
     return;
   }
 
@@ -72,40 +256,42 @@ async function checkOwner(){
     .maybeSingle();
 
   if(roleError){
-    statusBox.textContent = "تعذر التحقق من الصلاحية: "+roleError.message;
     showLogin();
+    setStatus("تعذر التحقق من الصلاحية: "+roleError.message,true);
     return;
   }
 
   if(!data || data.role !== "owner"){
     await client.auth.signOut();
-    statusBox.textContent = "ليس لديك صلاحية دخول المالك.";
     showLogin();
+    setStatus("هذا الحساب ليس حساب المالك.",true);
     return;
   }
 
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  statusBox.textContent = "تم التحقق من صلاحية المالك بنجاح.";
+  ownerId=session.user.id;
+  $("ownerInfo").textContent="معرف المالك: "+ownerId;
+
+  showDashboard();
+  await loadDashboard();
 }
 
 async function login(){
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+  const email=$("email").value.trim();
+  const password=$("password").value;
 
   if(!email || !password){
-    statusBox.textContent = "أدخل البريد وكلمة المرور.";
+    setStatus("أدخل البريد الإلكتروني وكلمة المرور.",true);
     return;
   }
 
-  statusBox.textContent = "جارٍ تسجيل الدخول...";
+  setStatus("جارٍ تسجيل الدخول...");
 
-  const {error} = await client.auth.signInWithPassword({
+  const {error}=await client.auth.signInWithPassword({
     email,password
   });
 
   if(error){
-    statusBox.textContent = "فشل الدخول: "+error.message;
+    setStatus("فشل تسجيل الدخول: "+error.message,true);
     return;
   }
 
@@ -114,13 +300,158 @@ async function login(){
 
 async function logout(){
   await client.auth.signOut();
+  ownerId=null;
   showLogin();
+  setStatus("تم تسجيل الخروج.");
 }
 
-function showLogin(){
-  document.getElementById("login").classList.remove("hidden");
-  document.getElementById("dashboard").classList.add("hidden");
+async function getRows(table){
+  const {data,error}=await client
+    .from(table)
+    .select("*")
+    .limit(200);
+
+  if(error) throw new Error(table+": "+error.message);
+
+  return data || [];
 }
+
+function renderTable(elementId,rows){
+  const el=$(elementId);
+
+  if(!rows || !rows.length){
+    el.innerHTML='<p class="muted">لا توجد سجلات حالياً.</p>';
+    return;
+  }
+
+  const keys=Object.keys(rows[0]).slice(0,8);
+
+  let html='<div class="table-wrap"><table><thead><tr>';
+
+  keys.forEach(key=>{
+    html+='<th>'+safe(key)+'</th>';
+  });
+
+  html+='</tr></thead><tbody>';
+
+  rows.forEach(row=>{
+    html+='<tr>';
+
+    keys.forEach(key=>{
+      let value=row[key];
+
+      if(value && typeof value==="object"){
+        value=JSON.stringify(value);
+      }
+
+      html+='<td>'+safe(value)+'</td>';
+    });
+
+    html+='</tr>';
+  });
+
+  html+='</tbody></table></div>';
+
+  el.innerHTML=html;
+}
+
+async function loadSection(table,elementId){
+  try{
+    const rows=await getRows(table);
+    renderTable(elementId,rows);
+    return rows;
+  }catch(error){
+    $(elementId).innerHTML=
+      '<p class="error">'+safe(error.message)+'</p>';
+    return null;
+  }
+}
+
+async function loadDashboard(){
+  if(!ownerId) return;
+
+  setStatus("جارٍ تحديث بيانات لوحة المالك...");
+
+  const names=[
+    ["snake_profiles","playersData"],
+    ["snake_wallets","walletsData"],
+    ["snake_ledger","ledgerData"],
+    ["snake_matches","matchesData"],
+    ["snake_withdrawals","withdrawalsData"],
+    ["snake_referrals","referralsData"],
+    ["snake_settings","settingsData"]
+  ];
+
+  const results=await Promise.all(
+    names.map(async ([table,element])=>({
+      table,
+      rows:await loadSection(table,element)
+    }))
+  );
+
+  const data={};
+
+  results.forEach(item=>{
+    data[item.table]=item.rows;
+  });
+
+  const profiles=data.snake_profiles;
+  const wallets=data.snake_wallets;
+  const ledger=data.snake_ledger;
+  const matches=data.snake_matches;
+  const withdrawals=data.snake_withdrawals;
+  const referrals=data.snake_referrals;
+  const settings=data.snake_settings;
+
+  if(profiles) $("playersCount").textContent=profiles.length;
+  if(wallets) $("walletsCount").textContent=wallets.length;
+  if(matches) $("matchesCount").textContent=matches.length;
+  if(withdrawals) $("withdrawalsCount").textContent=withdrawals.length;
+  if(referrals) $("referralsCount").textContent=referrals.length;
+
+  if(wallets){
+    $("availableTotal").textContent=
+      format(total(wallets,"available_balance"));
+
+    $("lockedTotal").textContent=
+      format(total(wallets,"locked_balance"));
+  }
+
+  if(withdrawals){
+    const pending=withdrawals.filter(row=>
+      String(row.status||"").toLowerCase()==="pending"
+    );
+
+    $("pendingCount").textContent=pending.length;
+  }
+
+  if(matches){
+    $("feesTotal").textContent=
+      format(total(matches,"platform_fee"));
+
+    $("payoutTotal").textContent=
+      format(total(matches,"winner_payout"));
+
+    $("prizeTotal").textContent=
+      format(total(matches,"prize_pool"));
+  }
+
+  if(settings && settings.length){
+    const s=settings[0];
+
+    $("commission").textContent=
+      format(s.platform_fee_percent)+"%";
+  }
+
+  setStatus("تم تحديث البيانات المتاحة بنجاح.");
+}
+
+client.auth.onAuthStateChange((event,session)=>{
+  if(event==="SIGNED_OUT"){
+    ownerId=null;
+    showLogin();
+  }
+});
 
 checkOwner();
 </script>
