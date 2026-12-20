@@ -5,15 +5,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Snake Arena</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#050914;color:white;font-family:Arial;text-align:center}
 header{padding:22px;background:#0c1729;border-bottom:1px solid #24516b}
 h1{color:#21f0ad;text-shadow:0 0 15px #21f0ad;margin:5px}
 .panel{width:calc(100% - 20px);max-width:900px;margin:16px auto;padding:16px;background:linear-gradient(145deg,#14243b,#0a1426);border:1px solid #294b68;border-radius:18px}
-button,select{padding:12px 17px;margin:5px;border:0;border-radius:10px;font-weight:bold;cursor:pointer}
-button{background:linear-gradient(135deg,#24edac,#0da77c);color:#04140e}
-select{background:#1b304b;color:white}
+button,input,select,textarea{padding:12px;margin:5px;border:0;border-radius:10px;font-weight:bold}
+button{background:linear-gradient(135deg,#24edac,#0da77c);color:#04140e;cursor:pointer}
+input,textarea,select{background:#1b304b;color:white;max-width:100%}
 #status{color:#21f0ad;min-height:22px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stat{padding:12px 4px;background:#1c3049;border-radius:12px;color:#c7d9ec}
@@ -27,10 +28,9 @@ small{color:#9db2cd;line-height:1.8}
 #players{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .player{padding:10px;background:#1a2e47;border:1px solid #35516c;border-radius:10px;font-size:13px}
 .player strong{display:block;margin-bottom:5px}
-.rules p{color:#c6d8e9}
-.rules strong{color:#21f0ad}
+#messages{height:200px;overflow-y:auto;text-align:right;background:#07111e;padding:10px;border-radius:10px}
+.message{padding:7px;margin:5px;background:#1a3048;border-radius:8px;overflow-wrap:anywhere}
 .footer{padding:20px;color:#8298b5;font-size:12px}
-@media(max-width:480px){.panel{padding:12px}.stat{font-size:12px}}
 </style>
 </head>
 <body>
@@ -41,266 +41,346 @@ small{color:#9db2cd;line-height:1.8}
 </header>
 
 <div class="panel">
-<h3 id="roomTitle">إعداد المباراة</h3>
-<label id="countLabel">عدد اللاعبين:</label>
+<h3>👤 حساب اللاعب</h3>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<br>
+<button onclick="signUp()">إنشاء حساب</button>
+<button onclick="signIn()">تسجيل الدخول</button>
+<button onclick="signOut()">خروج</button>
+<p id="accountStatus">غير مسجل الدخول</p>
+</div>
+
+<div class="panel">
+<h3>إعداد المباراة</h3>
+<label>عدد اللاعبين:</label>
 <select id="playerCount">
-<option value="4">4</option><option value="5">5</option>
-<option value="6">6</option><option value="8">8</option>
-<option value="10">10</option><option value="12">12</option>
-<option value="15">15</option><option value="20">20</option>
+<option value="4">4</option>
+<option value="5">5</option>
+<option value="6">6</option>
+<option value="8">8</option>
+<option value="10">10</option>
+<option value="12">12</option>
+<option value="15">15</option>
+<option value="20">20</option>
 </select>
-<button onclick="startGame()" id="startBtn">ابدأ المباراة</button>
-<button onclick="resetGame()" id="resetBtn">إعادة</button>
+<button onclick="startGame()">ابدأ المباراة المحلية</button>
+<button onclick="resetGame()">إعادة</button>
 <p id="status">اختر عدد اللاعبين وابدأ اللعب</p>
 <div class="stats">
-<div class="stat">🏆 <span id="scoreLabel">نقاطك</span><b id="score">0</b></div>
-<div class="stat">👥 <span id="playersLabel">اللاعبون</span><b id="total">4</b></div>
-<div class="stat">🍎 <span id="foodLabel">الطعام</span><b id="foodCount">0</b></div>
+<div class="stat">🏆 نقاطك<b id="score">0</b></div>
+<div class="stat">👥 اللاعبون<b id="total">4</b></div>
+<div class="stat">🍎 الطعام<b id="foodCount">0</b></div>
 </div>
 </div>
 
 <div class="panel">
-<h3>⚡ <span id="arenaTitle">ساحة المعركة</span></h3>
-<div class="game-wrap"><canvas id="game" width="600" height="600"></canvas></div>
+<h3>⚡ ساحة المعركة</h3>
+<div class="game-wrap">
+<canvas id="game" width="600" height="600"></canvas>
+</div>
 <div class="controls">
 <button class="up" onclick="turn('up')">⬆️</button>
 <button class="left" onclick="turn('left')">⬅️</button>
 <button class="down" onclick="turn('down')">⬇️</button>
 <button class="right" onclick="turn('right')">➡️</button>
 </div>
-<small id="help">استخدم الأسهم أو الأزرار لتحريك الثعبان</small>
+<small>استخدم الأسهم أو الأزرار لتحريك الثعبان</small>
 </div>
 
 <div class="panel">
-<h3 id="listTitle">🏅 قائمة اللاعبين</h3>
+<h3>🏅 قائمة اللاعبين</h3>
 <div id="players"></div>
 </div>
 
-<div class="panel rules">
-<h3>قواعد المنصة | Platform Rules</h3>
-<p>رسوم الدخول المخططة: <strong>10 USDT</strong> لكل لاعب</p>
-<p>عمولة المنصة: <strong>10%</strong> من أرباح الفوز</p>
-<p>المباراة: <strong>من 4 إلى 20 لاعباً</strong></p>
-<small>نسخة محلية: اللاعبون الآخرون محاكاة وليسوا متصلين بالإنترنت. لا يوجد إيداع أو سحب حقيقي في هذا الملف.</small>
+<div class="panel">
+<h3>💬 دردشة اللاعبين</h3>
+<div id="messages"></div>
+<input id="chatInput" placeholder="اكتب رسالتك..." maxlength="1000">
+<button onclick="sendMessage()">إرسال</button>
+<input type="file" id="chatImage" accept="image/*">
+<button onclick="sendImage()">إرسال صورة</button>
 </div>
+
+<div class="panel">
+<h3>🛟 الدعم والشكاوى</h3>
+<textarea id="complaint" placeholder="اكتب شكواك أو رسالتك للمالك"></textarea>
+<br>
+<button onclick="sendComplaint()">إرسال إلى الدعم</button>
+<p id="supportStatus"></p>
+</div>
+
+<div class="panel">
+<h3>قواعد المنصة</h3>
+<p>رسوم الدخول المخططة: <strong>10 USDT</strong></p>
+<p>عمولة المنصة: <strong>10%</strong></p>
+<p>المباريات من 4 إلى 20 لاعباً.</p>
+<small>المباريات في هذا الملف محلية وليست مباريات أونلاين. الدفع والسحب المالي غير مفعّلين.</small>
+</div>
+
 <div class="footer">SNAKE ARENA • PLAY • COMPETE • WIN</div>
 
 <script>
+const SUPABASE_URL="https://pafnwsisvqvnxdpxhjlf.supabase.co";
+const SUPABASE_KEY="sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 const N=30,CELL=20;
 const colors=["#20f0ad","#ff557d","#ffd166","#42baff","#b77cff","#ff9f43","#00d2d3","#f368e0","#a3cb38","#ee5253","#48dbfb","#feca57","#9b72ff","#01c8a0","#ff9ff3","#54a0ff","#10ac84","#d5e5ff","#ff6b6b","#f9ca24"];
 let snakes=[],food=null,score=0,running=false,timer=null;
 let direction="right",nextDirection="right",lang="ar",tickNumber=0;
+let currentUser=null;
 const opposite={up:"down",down:"up",left:"right",right:"left"};
 
 function next(p,d){
- return {x:p.x+(d==="right"?1:d==="left"?-1:0),y:p.y+(d==="down"?1:d==="up"?-1:0)};
+return {x:p.x+(d==="right"?1:d==="left"?-1:0),y:p.y+(d==="down"?1:d==="up"?-1:0)};
 }
-
 function makeSnake(i){
- const positions=[[3,3],[23,26],[26,3],[3,26],[14,3],[14,26],[3,14],[26,14],[9,9],[20,20],[20,9],[9,20],[14,14],[5,5],[24,24],[24,5],[5,24],[14,7],[7,14],[22,14]];
- const [x,y]=positions[i];
- const d=i===0?"right":(["right","left","down","up"][i%4]);
- return {name:i===0?(lang==="ar"?"أنت":"You"):(lang==="ar"?"لاعب ":"Player ")+(i+1),body:[{x,y},next({x,y},opposite[d]),next(next({x,y},opposite[d]),opposite[d])],dir:d,color:colors[i],alive:true,points:0};
+const positions=[[3,3],[23,26],[26,3],[3,26],[14,3],[14,26],[3,14],[26,14],[9,9],[20,20],[20,9],[9,20],[14,14],[5,5],[24,24],[24,5],[5,24],[14,7],[7,14],[22,14]];
+const [x,y]=positions[i];
+const d=i===0?"right":(["right","left","down","up"][i%4]);
+return {name:i===0?"أنت":"لاعب "+(i+1),body:[{x,y},next({x,y},opposite[d]),next(next({x,y},opposite[d]),opposite[d])],dir:d,color:colors[i],alive:true,points:0};
 }
-
 function createFood(){
- for(let i=0;i<1000;i++){
-  const p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};
-  if(!snakes.some(s=>s.body.some(b=>b.x===p.x&&b.y===p.y))){food=p;return;}
- }
- food={x:15,y:15};
+for(let i=0;i<1000;i++){
+const p={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)};
+if(!snakes.some(s=>s.body.some(b=>b.x===p.x&&b.y===p.y))){food=p;return;}
 }
-
+food={x:15,y:15};
+}
 function startGame(){
- clearInterval(timer);
- const count=Number(document.getElementById("playerCount").value);
- snakes=Array.from({length:count},(_,i)=>makeSnake(i));
- score=0;direction="right";nextDirection="right";tickNumber=0;
- createFood();running=true;
- statusText(lang==="ar"?"بدأت المباراة! تحرك الآن":"Match started!");
- updateUI();draw();
- timer=setInterval(tick,135);
+clearInterval(timer);
+const count=Number(document.getElementById("playerCount").value);
+snakes=Array.from({length:count},(_,i)=>makeSnake(i));
+score=0;direction="right";nextDirection="right";tickNumber=0;
+createFood();running=true;
+statusText("بدأت المباراة!");
+updateUI();draw();timer=setInterval(tick,135);
 }
-
 function resetGame(){
- clearInterval(timer);running=false;snakes=[];score=0;food=null;
- direction="right";nextDirection="right";
- statusText(lang==="ar"?"المباراة متوقفة":"Game stopped");
- updateUI();draw();
+clearInterval(timer);running=false;snakes=[];score=0;food=null;
+statusText("المباراة متوقفة");updateUI();draw();
 }
-
 function statusText(t){document.getElementById("status").textContent=t;}
-
-function turn(d){
- if(running&&d!==opposite[direction])nextDirection=d;
+function turn(d){if(running&&d!==opposite[direction])nextDirection=d;}
+document.addEventListener("keydown",e=>{
+const keys={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
+if(keys[e.key]){e.preventDefault();turn(keys[e.key]);}
+});
+function botMove(s){
+const h=s.body[0],dx=food.x-h.x,dy=food.y-h.y;
+let choices=Math.abs(dx)>Math.abs(dy)?
+[dx>0?"right":"left",dy>0?"down":"up"]:
+[dy>0?"down":"up",dx>0?"right":"left"];
+choices.push("up","right","down","left");
+for(const d of choices){
+if(d===opposite[s.dir])continue;
+const p=next(h,d);
+if(p.x>=0&&p.y>=0&&p.x<N&&p.y<N){s.dir=d;return;}
+}
+}
+function tick(){
+if(!running)return;
+tickNumber++;
+const plans=snakes.map((s,i)=>{
+if(!s.alive)return null;
+if(i===0){s.dir=nextDirection;direction=nextDirection;}
+else if(tickNumber%2===0)botMove(s);
+const head=next(s.body[0],s.dir);
+return {s,i,head,ate:head.x===food.x&&head.y===food.y,hit:head.x<0||head.y<0||head.x>=N||head.y>=N};
+});
+for(const p of plans){
+if(!p||p.hit)continue;
+for(const other of snakes){
+if(!other.alive)continue;
+const op=plans.find(q=>q&&q.s===other);
+const body=op&&op.ate?other.body:other.body.slice(0,-1);
+if(body.some(b=>b.x===p.head.x&&b.y===p.head.y)){p.hit=true;break;}
+}
+}
+for(let i=0;i<plans.length;i++){
+const a=plans[i];if(!a||a.hit)continue;
+for(let j=i+1;j<plans.length;j++){
+const b=plans[j];
+if(b&&!b.hit&&a.head.x===b.head.x&&a.head.y===b.head.y){a.hit=true;b.hit=true;}
+}
+}
+for(const p of plans){
+if(!p)continue;
+if(p.hit){p.s.alive=false;continue;}
+p.s.body.unshift(p.head);
+if(p.ate){p.s.points++;if(p.i===0)score++;createFood();}
+else p.s.body.pop();
+}
+const alive=snakes.filter(s=>s.alive).length;
+if(!snakes[0]?.alive||alive<=1){
+running=false;clearInterval(timer);
+statusText("انتهت المباراة!");
+}
+updateUI();draw();
+}
+function drawBackground(){
+ctx.fillStyle="#07111e";ctx.fillRect(0,0,600,600);
+ctx.strokeStyle="#18314a";ctx.lineWidth=.65;
+for(let i=0;i<=600;i+=20){
+ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,600);ctx.stroke();
+ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(600,i);ctx.stroke();
+}
+const glow=ctx.createRadialGradient(300,300,80,300,300,430);
+glow.addColorStop(0,"#0b294022");glow.addColorStop(1,"#05091499");
+ctx.fillStyle=glow;ctx.fillRect(0,0,600,600);
+}
+function drawFood(){
+if(!food)return;
+const x=food.x*20+10,y=food.y*20+10;
+const pulse=1+Math.sin(Date.now()/130)*.13;
+ctx.save();ctx.shadowColor="#ff3d78";ctx.shadowBlur=25;
+const g=ctx.createRadialGradient(x-3,y-4,1,x,y,10*pulse);
+g.addColorStop(0,"#fff");g.addColorStop(.3,"#ffb0c8");g.addColorStop(1,"#ff2867");
+ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,8*pulse,0,Math.PI*2);ctx.fill();
+ctx.shadowBlur=0;ctx.strokeStyle="#a9ffb5";ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(x,y-7);ctx.quadraticCurveTo(x+3,y-14,x+7,y-12);ctx.stroke();
+ctx.restore();
+}
+function drawSnake(s){
+if(!s.alive)return;
+ctx.save();
+for(let i=s.body.length-1;i>=0;i--){
+const p=s.body[i],x=p.x*20+10,y=p.y*20+10,head=i===0;
+ctx.shadowColor=s.color;ctx.shadowBlur=head?20:12;
+const grad=ctx.createRadialGradient(x-4,y-5,1,x,y,11);
+grad.addColorStop(0,"#ffffff");grad.addColorStop(.18,s.color);grad.addColorStop(1,s.color+"88");
+ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,head?9:8,0,Math.PI*2);ctx.fill();
+if(head){
+ctx.shadowBlur=0;ctx.fillStyle="#06111b";
+ctx.beginPath();ctx.arc(x-3,y-3,1.8,0,Math.PI*2);ctx.fill();
+ctx.beginPath();ctx.arc(x+3,y+2,1.8,0,Math.PI*2);ctx.fill();
+}
+}
+ctx.restore();
+}
+function draw(){
+drawBackground();
+drawFood();
+snakes.forEach(drawSnake);
+if(!running&&snakes.length===0){
+ctx.textAlign="center";ctx.fillStyle="#21f0ad";
+ctx.font="bold 27px Arial";ctx.shadowColor="#21f0ad";ctx.shadowBlur=18;
+ctx.fillText("SNAKE ARENA",300,280);
+ctx.shadowBlur=0;ctx.font="16px Arial";ctx.fillStyle="#a8bfd8";
+ctx.fillText("اضغط ابدأ المباراة للعب",300,320);
+}
+}
+function updateUI(){
+document.getElementById("score").textContent=score;
+document.getElementById("total").textContent=snakes.length||document.getElementById("playerCount").value;
+document.getElementById("foodCount").textContent=snakes.reduce((a,s)=>a+s.points,0);
+document.getElementById("players").innerHTML=snakes.map(s=>
+`<div class="player" style="border-top:3px solid ${s.color}"><strong>${s.name}</strong>${s.alive?"🟢":"🔴"}<br>${s.points} نقاط</div>`).join("");
 }
 
-document.addEventListener("keydown",e=>{
- const keys={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
- if(keys[e.key]){e.preventDefault();turn(keys[e.key]);}
+async function signUp(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+if(!email||password.length<8)return alert("أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل");
+const {data,error}=await db.auth.signUp({email,password});
+if(error)return alert(error.message);
+if(data.user){
+document.getElementById("accountStatus").textContent="تم إرسال تأكيد البريد إن كان مطلوباً.";
+}
+}
+async function signIn(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error)return alert(error.message);
+currentUser=data.user;
+accountUpdate();
+}
+async function signOut(){
+await db.auth.signOut();
+currentUser=null;
+accountUpdate();
+}
+function accountUpdate(){
+document.getElementById("accountStatus").textContent=currentUser?"متصل: "+currentUser.email:"غير مسجل الدخول";
+}
+db.auth.getUser().then(({data})=>{
+currentUser=data.user;
+accountUpdate();
 });
 
-function botMove(s){
- const h=s.body[0],dx=food.x-h.x,dy=food.y-h.y;
- let choices=Math.abs(dx)>Math.abs(dy)?
- [dx>0?"right":"left",dy>0?"down":"up"]:
- [dy>0?"down":"up",dx>0?"right":"left"];
- choices.push("up","right","down","left");
- for(const d of choices){
-  if(d===opposite[s.dir])continue;
-  const p=next(h,d);
-  if(p.x>=0&&p.y>=0&&p.x<N&&p.y<N){s.dir=d;return;}
- }
+let chatChannel=null;
+async function connectChat(){
+chatChannel=db.channel("snake-arena-chat")
+.on("broadcast",{event:"message"},({payload})=>showMessage(payload))
+.subscribe();
 }
-
-function tick(){
- if(!running)return;
- tickNumber++;
- const plans=snakes.map((s,i)=>{
-  if(!s.alive)return null;
-  if(i===0)s.dir=nextDirection;
-  else if(tickNumber%2===0)botMove(s);
-  const head=next(s.body[0],s.dir);
-  return {s,i,head,ate:head.x===food.x&&head.y===food.y,hit:head.x<0||head.y<0||head.x>=N||head.y>=N};
- });
-
- // فحص اصطدام الأجسام
- for(const p of plans){
-  if(!p||p.hit)continue;
-  for(const other of snakes){
-   if(!other.alive)continue;
-   const op=plans.find(q=>q&&q.s===other);
-   const body=op&&op.ate?other.body:other.body.slice(0,-1);
-   if(body.some(b=>b.x===p.head.x&&b.y===p.head.y)){p.hit=true;break;}
-  }
- }
- // فحص اصطدام الرؤوس
- for(let i=0;i<plans.length;i++){
-  const a=plans[i];if(!a||a.hit)continue;
-  for(let j=i+1;j<plans.length;j++){
-   const b=plans[j];
-   if(b&&!b.hit&&a.head.x===b.head.x&&a.head.y===b.head.y){a.hit=true;b.hit=true;}
-  }
- }
-
- for(const p of plans){
-  if(!p)continue;
-  if(p.hit){p.s.alive=false;continue;}
-  p.s.body.unshift(p.head);
-  if(p.ate){
-   p.s.points++;
-   if(p.i===0)score++;
-   createFood();
-  }else p.s.body.pop();
- }
-
- const alive=snakes.filter(s=>s.alive).length;
- if(!snakes[0]?.alive){
-  running=false;clearInterval(timer);
-  statusText(lang==="ar"?"انتهت المباراة! لقد خرجت من المنافسة.":"Game over! You are out.");
- }else if(alive<=1){
-  running=false;clearInterval(timer);
-  statusText(lang==="ar"?"انتهت المباراة!":"Match finished!");
- }
- updateUI();draw();
+function showMessage(m){
+const box=document.getElementById("messages");
+const div=document.createElement("div");
+div.className="message";
+const name=document.createElement("b");
+name.textContent=m.name+": ";
+const content=document.createElement("span");
+content.textContent=m.text||"";
+div.append(name,content);
+if(m.url){
+const img=document.createElement("img");
+img.src=m.url;img.style.maxWidth="180px";img.style.display="block";
+div.appendChild(img);
 }
-
-function drawBackground(){
- ctx.fillStyle="#07111e";ctx.fillRect(0,0,600,600);
- ctx.strokeStyle="#18314a";ctx.lineWidth=.65;
- for(let i=0;i<=600;i+=20){
-  ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,600);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(600,i);ctx.stroke();
- }
- const glow=ctx.createRadialGradient(300,300,80,300,300,430);
- glow.addColorStop(0,"#0b294022");glow.addColorStop(1,"#05091499");
- ctx.fillStyle=glow;ctx.fillRect(0,0,600,600);
+box.appendChild(div);box.scrollTop=box.scrollHeight;
 }
-
-function drawFood(){
- if(!food)return;
- const x=food.x*20+10,y=food.y*20+10;
- const pulse=1+Math.sin(Date.now()/130)*.13;
- ctx.save();ctx.shadowColor="#ff3d78";ctx.shadowBlur=25;
- const g=ctx.createRadialGradient(x-3,y-4,1,x,y,10*pulse);
- g.addColorStop(0,"#fff");g.addColorStop(.3,"#ffb0c8");g.addColorStop(1,"#ff2867");
- ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,8*pulse,0,Math.PI*2);ctx.fill();
- ctx.shadowBlur=0;ctx.strokeStyle="#a9ffb5";ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(x,y-7);ctx.quadraticCurveTo(x+3,y-14,x+7,y-12);ctx.stroke();
- ctx.restore();
+async function sendMessage(){
+if(!currentUser)return alert("سجل الدخول أولاً");
+const text=document.getElementById("chatInput").value.trim();
+if(!text)return;
+const payload={name:currentUser.email,text};
+showMessage(payload);
+await chatChannel.send({type:"broadcast",event:"message",payload});
+document.getElementById("chatInput").value="";
 }
-
-function drawSnake(s){
- if(!s.alive)return;
- ctx.save();
- for(let i=s.body.length-1;i>=0;i--){
-  const p=s.body[i],x=p.x*20+10,y=p.y*20+10,head=i===0;
-  ctx.shadowColor=s.color;ctx.shadowBlur=head?20:12;
-  const grad=ctx.createRadialGradient(x-4,y-5,1,x,y,11);
-  grad.addColorStop(0,"#ffffff");grad.addColorStop(.18,s.color);grad.addColorStop(1,s.color+"88");
-  ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,head?9:8,0,Math.PI*2);ctx.fill();
-  if(head){
-   ctx.shadowBlur=0;ctx.fillStyle="#06111b";
-   let ex1=x-3,ex2=x+3,ey=y-3;
-   if(s.dir==="up"){ey=y-4;ex1=x-4;ex2=x+4;}
-   if(s.dir==="down"){ey=y+3;ex1=x-4;ex2=x+4;}
-   if(s.dir==="left"){ex1=x-4;ex2=x-4;ey=y-3;}
-   if(s.dir==="right"){ex1=x+4;ex2=x+4;ey=y-3;}
-   ctx.beginPath();ctx.arc(ex1,ey,1.8,0,Math.PI*2);ctx.fill();
-   ctx.beginPath();ctx.arc(ex2,ey+5,1.8,0,Math.PI*2);ctx.fill();
-  }
- }
- ctx.restore();
+async function sendImage(){
+if(!currentUser)return alert("سجل الدخول أولاً");
+const file=document.getElementById("chatImage").files[0];
+if(!file)return alert("اختر صورة");
+if(!file.type.startsWith("image/")||file.size>3*1024*1024)return alert("الصورة يجب أن تكون أقل من 3MB");
+const path=currentUser.id+"/"+crypto.randomUUID()+"."+file.name.split(".").pop().replace(/[^a-zA-Z0-9]/g,"");
+const {error}=await db.storage.from("chat-images").upload(path,file);
+if(error)return alert("تعذر رفع الصورة: "+error.message);
+const {data}=db.storage.from("chat-images").getPublicUrl(path);
+const payload={name:currentUser.email,url:data.publicUrl};
+showMessage(payload);
+await chatChannel.send({type:"broadcast",event:"message",payload});
 }
-
-function draw(){
- drawBackground();drawFood();snakes.forEach(drawSnake);
- if(!running&&snakes.length===0){
-  ctx.textAlign="center";ctx.fillStyle="#21f0ad";
-  ctx.font="bold 27px Arial";ctx.shadowColor="#21f0ad";ctx.shadowBlur=18;
-  ctx.fillText("SNAKE ARENA",300,280);
-  ctx.shadowBlur=0;ctx.font="16px Arial";ctx.fillStyle="#a8bfd8";
-  ctx.fillText(lang==="ar"?"اضغط ابدأ المباراة للعب":"Press Start Match to play",300,320);
- }
-}
-
-function updateUI(){
- document.getElementById("score").textContent=score;
- document.getElementById("total").textContent=snakes.length||document.getElementById("playerCount").value;
- document.getElementById("foodCount").textContent=snakes.reduce((a,s)=>a+s.points,0);
- document.getElementById("players").innerHTML=snakes.map(s=>
- `<div class="player" style="border-top:3px solid ${s.color}">
- <strong>${s.name}</strong>${s.alive?"🟢":"🔴"}
- <br>${s.points} ${lang==="ar"?"نقاط":"points"}</div>`).join("");
+async function sendComplaint(){
+if(!currentUser)return alert("سجل الدخول أولاً");
+const text=document.getElementById("complaint").value.trim();
+if(!text)return alert("اكتب الشكوى أولاً");
+const {error}=await db.from("snake_support").insert({
+user_id:currentUser.id,
+message:text
+});
+if(error)return alert("تعذر الإرسال: "+error.message);
+document.getElementById("supportStatus").textContent="تم إرسال الشكوى.";
+document.getElementById("complaint").value="";
 }
 
 function changeLanguage(){
- lang=lang==="ar"?"en":"ar";
- document.documentElement.lang=lang;
- document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- const labels={
-  roomTitle:["إعداد المباراة","Match Setup"],
-  countLabel:["عدد اللاعبين:","Players:"],
-  startBtn:["ابدأ المباراة","Start Match"],
-  resetBtn:["إعادة","Reset"],
-  scoreLabel:["نقاطك","Your Score"],
-  playersLabel:["اللاعبون","Players"],
-  foodLabel:["الطعام","Food"],
-  arenaTitle:["ساحة المعركة","Battle Arena"],
-  help:["استخدم الأسهم أو الأزرار لتحريك الثعبان","Use arrows or buttons to move"],
-  listTitle:["قائمة اللاعبين","Players List"]
- };
- for(const id in labels)document.getElementById(id).textContent=labels[id][lang==="ar"?0:1];
- statusText(running?(lang==="ar"?"المباراة مستمرة!":"Match in progress!"):(lang==="ar"?"اختر عدد اللاعبين وابدأ اللعب":"Choose players and start"));
- updateUI();
+lang=lang==="ar"?"en":"ar";
+document.documentElement.lang=lang;
+document.documentElement.dir=lang==="ar"?"rtl":"ltr";
 }
-
+let lang="ar";
 document.getElementById("playerCount").addEventListener("change",()=>{
- document.getElementById("total").textContent=document.getElementById("playerCount").value;
+document.getElementById("total").textContent=document.getElementById("playerCount").value;
 });
-createFood();draw();updateUI();
+connectChat();
+draw();
+updateUI();
 </script>
 </body>
 </html>
