@@ -5,104 +5,107 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snake Arena - تسجيل اللاعبين</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#070b13;color:white;font-family:Arial,sans-serif;padding:20px}
-.container{max-width:430px;margin:55px auto;background:#111c2d;border:1px solid #263650;border-radius:18px;padding:25px}
+body{
+ margin:0;background:#070b13;color:white;
+ font-family:Arial,sans-serif;padding:20px
+}
+.container{
+ max-width:430px;margin:55px auto;
+ background:#111c2d;border:1px solid #263650;
+ border-radius:18px;padding:25px
+}
 h1{text-align:center;color:#21e6a1}
 p{text-align:center;color:#aabbd0}
-input{width:100%;padding:15px;margin:9px 0;border:1px solid #34465e;border-radius:9px;background:#080e19;color:white}
-button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:9px;background:#10b981;color:#04130e;font-weight:bold;font-size:16px}
+input{
+ width:100%;padding:15px;margin:9px 0;
+ border:1px solid #34465e;border-radius:9px;
+ background:#080e19;color:white;font-size:16px
+}
+button{
+ width:100%;padding:14px;margin-top:10px;
+ border:0;border-radius:9px;
+ background:#10b981;color:#04130e;
+ font-weight:bold;font-size:16px;cursor:pointer
+}
+button:disabled{opacity:.5}
 .secondary{background:#263650;color:white}
-#message{text-align:center;margin-top:15px;line-height:1.7}
+#message{
+ text-align:center;margin-top:15px;
+ line-height:1.8;overflow-wrap:anywhere
+}
 </style>
 </head>
+
 <body>
+
 <div class="container">
 <h1>🐍 SNAKE ARENA</h1>
 <p>إنشاء حساب لاعب جديد</p>
 
 <input id="name" type="text" placeholder="اسم اللاعب">
 <input id="email" type="email" placeholder="البريد الإلكتروني">
-<input id="password" type="password" placeholder="كلمة المرور">
+<input id="password" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)">
 
-<button onclick="register()">إنشاء حساب جديد</button>
-<button class="secondary" onclick="login()">لدي حساب - تسجيل الدخول</button>
+<button id="registerBtn">إنشاء حساب جديد</button>
+<button id="loginBtn" class="secondary">لدي حساب - تسجيل الدخول</button>
 
-<div id="message"></div>
+<div id="message">جارٍ الاتصال بالنظام...</div>
 </div>
 
 <script>
-const SUPABASE_URL="https://pafnwsisvqvnxdpxhjlf.supabase.co";
-const SUPABASE_KEY="sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
+const SUPABASE_URL =
+"https://pafnwsisvqvnxdpxhjlf.supabase.co";
 
-const db=window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const SUPABASE_KEY =
+"sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
 
-const message=document.getElementById("message");
+const message = document.getElementById("message");
+const registerBtn = document.getElementById("registerBtn");
+const loginBtn = document.getElementById("loginBtn");
 
-async function register(){
- const name=document.getElementById("name").value.trim();
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
+let db = null;
 
- if(!name||!email||password.length<8){
-  message.textContent="أدخل جميع البيانات. كلمة المرور 8 أحرف على الأقل.";
-  return;
- }
-
- message.textContent="جارٍ إنشاء الحساب...";
-
- const {data,error}=await db.auth.signUp({
-  email:email,
-  password:password,
-  options:{
-   data:{display_name:name}
-  }
- });
-
- if(error){
-  message.textContent="تعذر التسجيل: "+error.message;
-  return;
- }
-
- if(data.session){
-  await checkPlayer();
- }else{
-  message.textContent="تم إنشاء الحساب! تحقق من بريدك الإلكتروني لتأكيد التسجيل، ثم سجّل الدخول.";
- }
+function show(text,color="#21e6a1"){
+ message.textContent=text;
+ message.style.color=color;
 }
 
-async function login(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
+function setLoading(value){
+ registerBtn.disabled=value;
+ loginBtn.disabled=value;
+}
 
- if(!email||!password){
-  message.textContent="أدخل البريد الإلكتروني وكلمة المرور.";
+function init(){
+ if(!window.supabase || !window.supabase.createClient){
+  show("تعذر تحميل نظام Supabase. تحقق من اتصال الإنترنت.", "#ff6464");
   return;
  }
 
- message.textContent="جارٍ تسجيل الدخول...";
-
- const {error}=await db.auth.signInWithPassword({
-  email,password
- });
-
- if(error){
-  message.textContent="تعذر الدخول: "+error.message;
-  return;
+ try{
+  db=window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_KEY
+  );
+  show("الاتصال جاهز. يمكنك تسجيل الدخول أو إنشاء حساب.");
+ }catch(e){
+  show("خطأ في الاتصال: "+e.message,"#ff6464");
  }
-
- await checkPlayer();
 }
 
 async function checkPlayer(){
- const {data:{user}}=await db.auth.getUser();
+ const {data:{user},error:userError}=await db.auth.getUser();
 
- if(!user)return;
+ if(userError) throw userError;
+
+ if(!user){
+  show("لم يتم العثور على حساب مسجل.","#ff6464");
+  return;
+ }
 
  const {data,error}=await db
   .from("user_roles")
@@ -110,20 +113,107 @@ async function checkPlayer(){
   .eq("user_id",user.id)
   .maybeSingle();
 
- if(error||!data){
-  message.textContent="لم يتم العثور على صلاحية الحساب. تواصل مع الإدارة.";
+ if(error){
+  show("خطأ في صلاحيات الحساب: "+error.message,"#ff6464");
+  return;
+ }
+
+ if(!data){
+  show("الحساب موجود، لكن لم يتم تعيين دور له. يرجى مراجعة الإدارة.","#ffcc66");
   return;
  }
 
  if(data.role==="player"){
-  message.textContent="أهلاً بك! تم تسجيل دخولك بنجاح.";
-  setTimeout(()=>location.href="index.html",1200);
+  show("أهلاً بك! تم تسجيل الدخول بنجاح.");
+  location.href="index.html";
  }else if(data.role==="owner"){
-  message.textContent="هذا حساب المالك. استخدم صفحة إدارة المالك.";
+  show("هذا حساب المالك. استخدم صفحة إدارة المالك.");
  }else{
-  message.textContent="ليس لديك صلاحية دخول اللعبة.";
+  show("حسابك لا يملك صلاحية دخول اللعبة.","#ff6464");
  }
 }
+
+async function register(){
+ if(!db){
+  show("الاتصال بقاعدة البيانات غير جاهز.","#ff6464");
+  return;
+ }
+
+ const name=document.getElementById("name").value.trim();
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!name || !email || password.length<8){
+  show("أدخل الاسم والبريد وكلمة مرور من 8 أحرف على الأقل.","#ff6464");
+  return;
+ }
+
+ setLoading(true);
+ show("جارٍ إنشاء الحساب...");
+
+ try{
+  const {data,error}=await db.auth.signUp({
+   email,
+   password,
+   options:{
+    data:{display_name:name}
+   }
+  });
+
+  if(error) throw error;
+
+  if(data.session){
+   await checkPlayer();
+  }else{
+   show("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده، ثم سجل الدخول.");
+  }
+
+ }catch(e){
+  show("فشل إنشاء الحساب: "+e.message,"#ff6464");
+ }finally{
+  setLoading(false);
+ }
+}
+
+async function login(){
+ if(!db){
+  show("الاتصال بقاعدة البيانات غير جاهز.","#ff6464");
+  return;
+ }
+
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!email || !password){
+  show("أدخل البريد الإلكتروني وكلمة المرور.","#ff6464");
+  return;
+ }
+
+ setLoading(true);
+ show("جارٍ تسجيل الدخول...");
+
+ try{
+  const {error}=await db.auth.signInWithPassword({
+   email,
+   password
+  });
+
+  if(error) throw error;
+
+  await checkPlayer();
+
+ }catch(e){
+  show("فشل تسجيل الدخول: "+e.message,"#ff6464");
+ }finally{
+  setLoading(false);
+ }
+}
+
+registerBtn.addEventListener("click",register);
+loginBtn.addEventListener("click",login);
+
+init();
 </script>
+
 </body>
 </html>
