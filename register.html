@@ -135,15 +135,16 @@ async function checkPlayer(){
  }
 }
 
+
 async function register(){
+ const name=document.getElementById("name").value.trim();
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
  if(!db){
   show("الاتصال بقاعدة البيانات غير جاهز.","#ff6464");
   return;
  }
-
- const name=document.getElementById("name").value.trim();
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
 
  if(!name || !email || password.length<8){
   show("أدخل الاسم والبريد وكلمة مرور من 8 أحرف على الأقل.","#ff6464");
@@ -155,33 +156,32 @@ async function register(){
 
  try{
   const {data,error}=await db.auth.signUp({
-   email,
-   password,
+   email:email,
+   password:password,
    options:{
     data:{display_name:name}
    }
   });
 
-  if(error) throw error;
+  if(error){
+   show("فشل التسجيل: "+error.message,"#ff6464");
+   return;
+  }
 
   if(data.session){
+   show("تم إنشاء الحساب بنجاح!");
    await checkPlayer();
   }else{
-   show("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده، ثم سجل الدخول.");
+   show("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده.");
   }
 
  }catch(e){
-  show("فشل إنشاء الحساب: "+e.message,"#ff6464");
+  show("حدث خطأ: "+e.message,"#ff6464");
  }finally{
   setLoading(false);
  }
 }
 
-async function login(){
- if(!db){
-  show("الاتصال بقاعدة البيانات غير جاهز.","#ff6464");
-  return;
- }
 
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
