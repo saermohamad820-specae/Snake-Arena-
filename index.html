@@ -291,14 +291,41 @@ if(data.user){
 document.getElementById("accountStatus").textContent="تم إرسال تأكيد البريد إن كان مطلوباً.";
 }
 }
+
 async function signIn(){
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const {data,error}=await db.auth.signInWithPassword({email,password});
-if(error)return alert(error.message);
-currentUser=data.user;
-accountUpdate();
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const status=document.getElementById("accountStatus");
+
+  if(!email || !password){
+    alert("أدخل البريد الإلكتروني وكلمة المرور");
+    return;
+  }
+
+  status.textContent="جارٍ تسجيل الدخول...";
+
+  try{
+    const {data,error}=await db.auth.signInWithPassword({
+      email:email,
+      password:password
+    });
+
+    if(error){
+      status.textContent="فشل تسجيل الدخول";
+      alert("خطأ تسجيل الدخول: "+error.message);
+      return;
+    }
+
+    currentUser=data.user;
+    accountUpdate();
+    alert("تم تسجيل الدخول بنجاح!");
+
+  }catch(error){
+    status.textContent="تعذر الاتصال";
+    alert("خطأ في الاتصال: "+error.message);
+  }
 }
+
 async function signOut(){
 await db.auth.signOut();
 currentUser=null;
