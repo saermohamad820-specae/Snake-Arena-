@@ -119,11 +119,20 @@ small{color:#9db2cd;line-height:1.8}
 </div>
 
 <div class="footer">SNAKE ARENA • PLAY • COMPETE • WIN</div>
-
 <script>
 const SUPABASE_URL="https://pafnwsisvqvnxdpxhjlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let db=null;
+
+if(window.supabase){
+  db=window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+}else{
+  alert("تعذر تحميل مكتبة Supabase. تحقق من الإنترنت.");
+{
 
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
