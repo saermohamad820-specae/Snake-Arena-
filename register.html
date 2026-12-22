@@ -190,7 +190,19 @@ async function register(){
   show("أدخل البريد الإلكتروني وكلمة المرور.","#ff6464");
   return;
  }
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
 
+ if(!db){
+  show("الاتصال بقاعدة البيانات غير جاهز.","#ff6464");
+  return;
+ }
+
+ if(!email || !password){
+  show("أدخل البريد الإلكتروني وكلمة المرور.","#ff6464");
+  return;
+ }
  setLoading(true);
  show("جارٍ تسجيل الدخول...");
 
