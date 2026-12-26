@@ -783,24 +783,59 @@ document.getElementById("playerCount").addEventListener("change",()=>{
 document.getElementById("total").textContent=
 document.getElementById("playerCount").value;
 });
+ 
 async function submitWithdrawal(){
-  const amount = Number(document.getElementById("withdrawAmount").value);
+  const amount = Number(
+    document.getElementById("withdrawAmount").value
+  );
   const address = document.getElementById("withdrawAddress").value.trim();
   const msg = document.getElementById("walletMessage");
+
+  if(!db){
+    msg.textContent = "الاتصال بقاعدة البيانات غير جاهز.";
+    return;
+  }
 
   if(!Number.isFinite(amount) || amount <= 0){
     msg.textContent = "أدخل مبلغ سحب صحيح.";
     return;
   }
 
-  if(!address.startsWith("T") || address.length !== 34){
-    msg.textContent = "تحقق من عنوان محفظة TRC20.";
+  if(!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)){
+    msg.textContent = "عنوان TRC20 غير صحيح.";
     return;
   }
 
-  msg.textContent = "طلب السحب يحتاج ربطه بالخادم قبل الإرسال.";
+  try{
+    msg.textContent = "جارٍ إرسال طلب السحب...";
+
+    const {data:{user}, error:authError} =
+      await db.auth.getUser();
+
+    if(authError || !user){
+      throw new Error("يجب تسجيل الدخول أولاً.");
+    }
+
+    const {error} = await db
+      .from("snake_withdrawals")
+      .insert({
+        user_id: user.id,
+        amount: amount,
+        destination_address: address,
+        status: "pending"
+      });
+
+    if(error) throw error;
+
+    msg.textContent = "تم إرسال طلب السحب إلى المالك للمراجعة.";
+    document.getElementById("withdrawAmount").value = "";
+    document.getElementById("withdrawAddress").value = "";
+
+  }catch(e){
+    msg.textContent = "تعذر إرسال الطلب: " + e.message;
+  }
 }
-async function submitDeposit(){
+
   const amount = Number(document.getElementById("depositAmount").value);
   const txid = document.getElementById("depositTx").value.trim();
   const msg = document.getElementById("walletMessage");
