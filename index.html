@@ -317,7 +317,23 @@ font-size:18px;font-weight:bold;box-shadow:0 0 18px #f5c54255">
 <script>
 const SUPABASE_URL="https://pafnwsisvqvnxdpxhjlf.supabase.co";
 const SUPABASE_KEY="sb_publishable_YrKNvq3jvilPCEwII4dzVg_f6lkdAr8";
+async function copyPlayerToken(){
+  const {data,error}=await db.auth.getSession();
 
+  if(error || !data.session){
+    alert("لم يتم العثور على جلسة اللاعب");
+    return;
+  }
+
+  const token=data.session.access_token;
+
+  try{
+    await navigator.clipboard.writeText(token);
+    alert("تم نسخ رمز دخول اللاعب بنجاح");
+  }catch(e){
+    alert("تعذر النسخ. تحقق من صلاحية المتصفح.");
+  }
+}
 let db=null;
 if(window.supabase){
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
