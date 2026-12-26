@@ -214,19 +214,47 @@ small{color:#9db2cd;line-height:1.8}
 
 <!-- 2 المحفظة -->
 <section class="page" id="walletPage">
+
 <div class="panel">
-<h2 class="page-title">💰 محفظتي</h2>
-<div class="wallet-info">
-<h3>رصيد اللاعب</h3>
-<h1>$0.00</h1>
-<p>سيظهر رصيدك هنا عند تفعيل نظام المحفظة.</p>
-</div>
-<div class="wallet-info">
-<p>رسوم دخول المباراة المخططة: 10 USDT</p>
-<p>عمولة المنصة المخططة: 10%</p>
-<p>الإيداع والسحب غير مفعّلين حالياً.</p>
-</div>
-<small>لن يتم خصم أي أموال أو تنفيذ عمليات مالية في هذه المرحلة.</small>
+  <h2 class="page-title">💰 محفظتي</h2>
+
+  <div class="wallet-info">
+    <h3>رصيد اللاعب</h3>
+    <h1 id="walletBalance">$0.00</h1>
+    <p>رصيدك بالدولار USDT</p>
+  </div>
+
+  <div class="wallet-info">
+    <p>رسوم دخول المباراة: 10 USDT</p>
+    <p>عمولة المنصة: 10%</p>
+  </div>
+
+  <div class="wallet-info">
+    <h3>💰 إيداع USDT - TRC20</h3>
+    <input id="depositAmount" type="number" min="10"
+      placeholder="مبلغ الإيداع USDT">
+    <input id="depositTx" type="text"
+      placeholder="رقم التحويل TXID">
+    <button onclick="submitDeposit()">
+      تأكيد طلب الإيداع
+    </button>
+  </div>
+
+  <div class="wallet-info">
+    <h3>💸 سحب USDT - TRC20</h3>
+    <input id="withdrawAmount" type="number" min="1"
+      placeholder="مبلغ السحب USDT">
+    <input id="withdrawAddress" type="text"
+      placeholder="عنوان محفظة TRC20">
+    <button onclick="submitWithdrawal()">
+      إرسال طلب السحب
+    </button>
+  </div>
+
+  <p id="walletMessage"></p>
+  <small>
+    الإيداعات تخضع للتحقق، والسحوبات تحتاج موافقة المالك.
+  </small>
 </div>
 </section>
 
