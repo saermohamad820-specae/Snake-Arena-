@@ -784,6 +784,61 @@ document.getElementById("total").textContent=
 document.getElementById("playerCount").value;
 });
 
+async function submitDeposit(){
+  const amount = Number(document.getElementById("depositAmount").value);
+  const txid = document.getElementById("depositTx").value.trim();
+  const msg = document.getElementById("walletMessage");
+
+  if(!db){
+    msg.textContent = "الاتصال بقاعدة البيانات غير جاهز.";
+    return;
+  }
+
+  if(!Number.isFinite(amount) || amount < 10){
+    msg.textContent = "الحد الأدنى للإيداع هو 10 USDT.";
+    return;
+  }
+
+  if(!txid){
+    msg.textContent = "أدخل رقم التحويل TXID.";
+    return;
+  }
+
+  msg.textContent = "جارٍ التحقق من التحويل...";
+
+  try{
+    const {data: sessionData} = await db.auth.getSession();
+    const token = sessionData.session?.access_token;
+
+    if(!token){
+      throw new Error("سجّل الدخول أولاً.");
+    }
+
+    const {data, error} = await db.functions.invoke(
+      "verify-deposit",
+      {
+        body: {
+          txid: txid,
+          amount: amount
+        }
+      }
+    );
+
+    if(error) throw error;
+
+    if(data?.success){
+      msg.textContent = "تم تأكيد الإيداع بنجاح.";
+      document.getElementById("depositAmount").value = "";
+      document.getElementById("depositTx").value = "";
+    }else{
+      msg.textContent = data?.error || "لم يتم تأكيد التحويل.";
+    }
+
+  }catch(error){
+    msg.textContent = "خطأ: " + error.message;
+  }
+}
+
 connectChat();
 draw();
 updateUI();
