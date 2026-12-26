@@ -760,6 +760,8 @@ connectChat();
 draw();
 updateUI();
 </script>
-
+<script>
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session){const {data}=await db.from("user_roles").select("role").eq("user_id",session.user.id).single();if(data?.role==="owner")document.getElementById("ownerBtn").style.display="inline-block";}})();
+</script>
 </body>
 </html>
