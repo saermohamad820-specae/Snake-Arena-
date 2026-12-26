@@ -207,7 +207,28 @@ async function login(){
 
   if(error) throw error;
 
-  await checkPlayer();
+// استخراج رمز دخول اللاعب
+const {data: sessionData, error: sessionError} =
+  await db.auth.getSession();
+
+if(sessionError) throw sessionError;
+
+const token = sessionData.session?.access_token;
+
+if(!token){
+  throw new Error("لم يتم العثور على رمز الدخول");
+}
+
+// نسخ الرمز تلقائياً
+await navigator.clipboard.writeText(token);
+
+show("تم نسخ رمز دخول اللاعب بنجاح!");
+
+await new Promise(resolve => setTimeout(resolve, 1200));
+
+await checkPlayer();
+
+  
 
  }catch(e){
   show("فشل تسجيل الدخول: "+e.message,"#ff6464");
