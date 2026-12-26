@@ -331,8 +331,20 @@ target="_blank" rel="noopener">
 </div>
 
 <div class="footer">SNAKE ARENA • PLAY • COMPETE • WIN</div>
-<a id="ownerBtn" href="admin.html" style="display:none;
 <div style="text-align:center;margin:25px auto">
+  <a id="ownerBtn" href="admin.html" style="
+    display:none;
+    padding:16px 30px;
+    background:linear-gradient(135deg,#00e676,#00b0ff);
+    color:#000;
+    text-decoration:none;
+    border-radius:14px;
+    font-weight:bold;
+    display:inline-block;
+  ">
+    👑 دخول المالك
+  </a>
+</div>
 display:inline-block;padding:16px 30px;
 background:linear-gradient(135deg,#f5c542,#d99b16);
 color:#101010;text-decoration:none;border-radius:14px;
@@ -428,14 +440,29 @@ food={x:15,y:15};
 }
 
 function startGame(){
-clearInterval(timer);
-const count=Number(document.getElementById("playerCount").value);
-snakes=Array.from({length:count},(_,i)=>makeSnake(i));
-score=0;direction="right";nextDirection="right";tickNumber=0;
-createFood();running=true;
-statusText("بدأت المباراة!");
-updateUI();draw();
-timer=setInterval(tick,135);
+  if(running){
+    statusText("المباراة تعمل بالفعل!");
+    return;
+  }
+
+  clearInterval(timer);
+
+  const count = Number(document.getElementById("playerCount").value);
+
+  snakes = Array.from({length:count},(_,i)=>makeSnake(i));
+  score = 0;
+  direction = "right";
+  nextDirection = "right";
+  tickNumber = 0;
+
+  createFood();
+  running = true;
+
+  statusText("بدأت المباراة!");
+  updateUI();
+  draw();
+
+  timer = setInterval(tick,135);
 }
 
 function resetGame(){
@@ -835,7 +862,7 @@ async function submitWithdrawal(){
     msg.textContent = "تعذر إرسال الطلب: " + e.message;
   }
 }
-
+async function submitDeposit(){
   const amount = Number(document.getElementById("depositAmount").value);
   const txid = document.getElementById("depositTx").value.trim();
   const msg = document.getElementById("walletMessage");
