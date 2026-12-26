@@ -783,7 +783,23 @@ document.getElementById("playerCount").addEventListener("change",()=>{
 document.getElementById("total").textContent=
 document.getElementById("playerCount").value;
 });
+async function submitWithdrawal(){
+  const amount = Number(document.getElementById("withdrawAmount").value);
+  const address = document.getElementById("withdrawAddress").value.trim();
+  const msg = document.getElementById("walletMessage");
 
+  if(!Number.isFinite(amount) || amount <= 0){
+    msg.textContent = "أدخل مبلغ سحب صحيح.";
+    return;
+  }
+
+  if(!address.startsWith("T") || address.length !== 34){
+    msg.textContent = "تحقق من عنوان محفظة TRC20.";
+    return;
+  }
+
+  msg.textContent = "طلب السحب يحتاج ربطه بالخادم قبل الإرسال.";
+}
 async function submitDeposit(){
   const amount = Number(document.getElementById("depositAmount").value);
   const txid = document.getElementById("depositTx").value.trim();
