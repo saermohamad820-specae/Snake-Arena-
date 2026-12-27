@@ -33,6 +33,19 @@ button{
  color:#04140e;cursor:pointer
 }
 input,textarea,select{
+ .start-game-btn{
+  width:90%;
+  max-width:350px;
+  padding:17px;
+  margin:15px auto;
+  font-size:20px;
+  font-weight:bold;
+  background:linear-gradient(135deg,#21f0ad,#078cfa);
+  color:#04140e;
+  border:1px solid #21f0ad;
+  border-radius:14px;
+  box-shadow:0 0 22px #21f0ad66;
+}
  background:#1b304b;color:white;max-width:100%
 }
 #status{color:#21f0ad;min-height:22px}
@@ -183,7 +196,9 @@ small{color:#9db2cd;line-height:1.8}
 <option value="20">20</option>
 </select>
 
-<button onclick="startGame()">ابدأ المباراة المحلية</button>
+<button class="start-game-btn" onclick="startGame()">
+▶ ابدأ اللعب الآن
+</button>
 <button onclick="resetGame()">إعادة</button>
 
 <p id="status">اختر عدد اللاعبين وابدأ اللعب</p>
