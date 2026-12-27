@@ -32,21 +32,25 @@ button{
  background:linear-gradient(135deg,#24edac,#0da77c);
  color:#04140e;cursor:pointer
 }
+
 input,textarea,select{
- .start-game-btn{
-  width:90%;
-  max-width:350px;
-  padding:17px;
-  margin:15px auto;
-  font-size:20px;
-  font-weight:bold;
-  background:linear-gradient(135deg,#21f0ad,#078cfa);
-  color:#04140e;
-  border:1px solid #21f0ad;
-  border-radius:14px;
-  box-shadow:0 0 22px #21f0ad66;
+ background:#1b304b;
+ color:white;
+ max-width:100%;
 }
- background:#1b304b;color:white;max-width:100%
+
+.start-game-btn{
+ width:90%;
+ max-width:350px;
+ padding:17px;
+ margin:15px auto;
+ font-size:20px;
+ font-weight:bold;
+ background:linear-gradient(135deg,#21f0ad,#078cfa);
+ color:#04140e;
+ border:1px solid #21f0ad;
+ border-radius:14px;
+ box-shadow:0 0 22px #21f0ad66;
 }
 #status{color:#21f0ad;min-height:22px}
 .stats{
@@ -183,7 +187,22 @@ small{color:#9db2cd;line-height:1.8}
 
 <div class="panel">
 <h3 class="page-title">🎮 إعداد المباراة</h3>
+<div class="wallet-info">
+  <h3>🌐 المباريات عبر الإنترنت</h3>
 
+  <input id="onlineMatchCode"
+         placeholder="رمز المباراة">
+
+  <button onclick="createOnlineMatch()">
+    إنشاء مباراة
+  </button>
+
+  <button onclick="joinOnlineMatch()">
+    الانضمام إلى مباراة
+  </button>
+
+  <p id="onlineStatus">لم تنضم إلى مباراة بعد.</p>
+</div>
 <label>عدد اللاعبين:</label>
 <select id="playerCount">
 <option value="4">4</option>
@@ -729,6 +748,125 @@ currentUser=data.user;accountUpdate();
 }
 
 /* الدردشة */
+ /* نظام إنشاء والانضمام إلى المباريات */
+let onlineChannel = null;
+let onlineMatchId = null;
+
+async function createOnlineMatch(){
+  if(!db) return alert("الاتصال بقاعدة البيانات غير جاهز");
+
+  if(!currentUser)
+    return alert("سجل الدخول أولاً");
+
+  const status = document.getElementById("onlineStatus");
+
+  try{
+    status.textContent = "جارٍ إنشاء المباراة...";
+
+    const {data:match,error:matchError} = await db
+      .from("snake_matches")
+      .insert({
+        entry_fee: 0,
+        max_players: Number(
+          document.getElementById("playerCount").value
+        ),
+        status: "waiting"
+      })
+      .select()
+      .single();
+
+    if(matchError) throw matchError;
+
+    const {error:playerError} = await db
+      .from("snake_match_players")
+      .insert({
+        match_id: match.id,
+        user_id: currentUser.id,
+        entry_paid: false
+      });
+
+    if(playerError) throw playerError;
+
+    onlineMatchId = match.id;
+
+    document.getElementById("onlineMatchCode").value =
+      match.id;
+
+    await connectOnlineMatch();
+
+    status.textContent =
+      "تم إنشاء المباراة. أرسل الرمز للاعبين الآخرين.";
+
+  }catch(e){
+    status.textContent = "خطأ: " + e.message;
+  }
+}
+
+async function joinOnlineMatch(){
+  if(!db) return alert("الاتصال بقاعدة البيانات غير جاهز");
+
+  if(!currentUser)
+    return alert("سجل الدخول أولاً");
+
+  const code = document
+    .getElementById("onlineMatchCode")
+    .value.trim();
+
+  const status = document.getElementById("onlineStatus");
+
+  if(!code) return alert("أدخل رمز المباراة");
+
+  try{
+    status.textContent = "جارٍ الانضمام...";
+
+    const {data:match,error:matchError} = await db
+      .from("snake_matches")
+      .select("*")
+      .eq("id",code)
+      .single();
+
+    if(matchError) throw matchError;
+
+    if(match.status !== "waiting")
+      throw new Error("هذه المباراة ليست مفتوحة للانضمام");
+
+    const {error:joinError} = await db
+      .from("snake_match_players")
+      .insert({
+        match_id: match.id,
+        user_id: currentUser.id,
+        entry_paid: false
+      });
+
+    if(joinError) throw joinError;
+
+    onlineMatchId = match.id;
+
+    await connectOnlineMatch();
+
+    status.textContent = "انضممت إلى المباراة بنجاح.";
+
+  }catch(e){
+    status.textContent = "تعذر الانضمام: " + e.message;
+  }
+}
+
+async function connectOnlineMatch(){
+  if(onlineChannel){
+    await db.removeChannel(onlineChannel);
+  }
+
+  onlineChannel = db
+    .channel("match-" + onlineMatchId)
+    .on("broadcast",{event:"match-update"},({payload})=>{
+      console.log("تحديث المباراة:",payload);
+    })
+    .subscribe((status)=>{
+      if(status === "SUBSCRIBED"){
+        console.log("اتصال المباراة جاهز");
+      }
+    });
+}
 let chatChannel=null;
 
 async function connectChat(){
