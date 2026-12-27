@@ -360,13 +360,7 @@ target="_blank" rel="noopener">
     👑 دخول المالك
   </a>
 </div>
-display:inline-block;padding:16px 30px;
-background:linear-gradient(135deg,#f5c542,#d99b16);
-color:#101010;text-decoration:none;border-radius:14px;
-font-size:18px;font-weight:bold;box-shadow:0 0 18px #f5c54255">
-👑 دخول المالك
-</a>
-</div>
+
 
 <script>
 const SUPABASE_URL="https://pafnwsisvqvnxdpxhjlf.supabase.co";
@@ -471,14 +465,32 @@ function startGame(){
   tickNumber = 0;
 
   createFood();
-  running = true;
+  running = false;
 
-  statusText("بدأت المباراة!");
   updateUI();
   draw();
 
-  timer = setInterval(tick,135);
+  let countdown = 3;
+  statusText("استعد! تبدأ المباراة خلال 3");
+
+  const countdownTimer = setInterval(()=>{
+    countdown--;
+
+    if(countdown > 0){
+      statusText("🐍 تبدأ المباراة خلال " + countdown);
+    }else{
+      clearInterval(countdownTimer);
+
+      running = true;
+      statusText("🚀 انطلقت المباراة!");
+      updateUI();
+      draw();
+
+      timer = setInterval(tick,135);
+    }
+  },1000);
 }
+
 
 function resetGame(){
 clearInterval(timer);
