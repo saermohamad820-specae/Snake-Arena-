@@ -538,9 +538,19 @@ countdownTimer = null;
 
 function resetGame(){
 clearInterval(timer);
-running=false;snakes=[];score=0;food=null;
+clearInterval(countdownTimer);
+
+timer=null;
+countdownTimer=null;
+
+running=false;
+snakes=[];
+score=0;
+food=null;
+
 statusText("المباراة متوقفة");
-updateUI();draw();
+updateUI();
+draw();
 }
 
 function statusText(t){
@@ -585,7 +595,9 @@ const plans=snakes.map((s,i)=>{
 if(!s.alive)return null;
 if(i===0){
 s.dir=nextDirection;direction=nextDirection;
-}else if(tickNumber%2===0)botMove(s);
+}else{
+botMove(s);
+}
 
 const head=next(s.body[0],s.dir);
 return {
