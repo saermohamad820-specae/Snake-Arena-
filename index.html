@@ -275,7 +275,30 @@ small{color:#9db2cd;line-height:1.8}
   </div>
 
   <div class="wallet-info">
-    <h3>💸 سحب USDT - TRC20</h3>
+    <h3>💸 سحب USDT - TRC20</h3> 
+   <div class="wallet-info" style="border:1px solid #21f0ad">
+  <h3>📥 عنوان استقبال الإيداع</h3>
+
+  <p style="color:#21f0ad;font-weight:bold">
+    شبكة TRON - TRC20 فقط
+  </p>
+
+  <input
+    id="depositWalletAddress"
+    type="text"
+    value="TC9Qd8CjaS13Xm2W1Ajc1bChNEe2CkT1UU"
+    readonly
+    style="width:100%;font-size:13px;text-align:center"
+  >
+
+  <button onclick="copyDepositAddress()">
+    📋 نسخ عنوان المحفظة
+  </button>
+
+  <p style="color:#ffcf66">
+    ⚠️ أرسل USDT عبر شبكة TRC20 فقط.
+  </p>
+</div>
     <input id="withdrawAmount" type="number" min="1"
       placeholder="مبلغ السحب USDT">
     <input id="withdrawAddress" type="text"
@@ -1027,6 +1050,24 @@ async function submitWithdrawal(){
 
   }catch(e){
     msg.textContent = "تعذر إرسال الطلب: " + e.message;
+  }
+
+ async function copyDepositAddress(){
+  const address =
+    document.getElementById("depositWalletAddress").value;
+
+  try{
+    await navigator.clipboard.writeText(address);
+    document.getElementById("walletMessage").textContent =
+      "تم نسخ عنوان المحفظة بنجاح.";
+  }catch(e){
+    const input = document.getElementById("depositWalletAddress");
+    input.select();
+    input.setSelectionRange(0,999);
+    document.execCommand("copy");
+
+    document.getElementById("walletMessage").textContent =
+      "تم نسخ العنوان.";
   }
 }
 async function submitDeposit(){
