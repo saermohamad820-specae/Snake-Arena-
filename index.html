@@ -427,8 +427,30 @@ async function copyPlayerToken(){
   }
 }
 let db=null;
+
 if(window.supabase){
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ db=window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_KEY
+ );
+
+ db.auth.getSession().then(({data,error})=>{
+   if(error){
+     console.error("Session error:",error.message);
+     return;
+   }
+
+   if(data.session){
+     currentUser=data.session.user;
+
+     if(typeof accountUpdate==="function"){
+       accountUpdate();
+     }
+
+     console.log("تم استعادة جلسة اللاعب بنجاح");
+   }
+ });
+
 }else{
  alert("تعذر تحميل مكتبة Supabase. تحقق من الإنترنت.");
 }
