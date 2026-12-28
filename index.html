@@ -787,8 +787,10 @@ currentUser=data.user;accountUpdate();
 let onlineChannel = null;
 let onlineMatchId = null;
 
+
 async function createOnlineMatch(){
-  if(!db) return alert("الاتصال بقاعدة البيانات غير جاهز");
+  if(!db)
+    return alert("الاتصال بقاعدة البيانات غير جاهز");
 
   if(!currentUser)
     return alert("سجل الدخول أولاً");
@@ -822,6 +824,36 @@ async function createOnlineMatch(){
 
     if(playerError) throw playerError;
 
+    status.textContent = "جارٍ التحقق من رسوم الدخول...";
+
+    const {data:payment,error:paymentError} =
+      await db.functions.invoke(
+        "pay-match-entry",
+        {
+          body: {
+            match_id: match.id
+          }
+        }
+      );
+
+    if(paymentError) throw paymentError;
+
+    if(
+      payment?.success !== true ||
+      payment?.entry_paid !== true
+    ){
+      onlineMatchId = match.id;
+
+      document.getElementById("onlineMatchCode").value =
+        match.id;
+
+      status.textContent =
+        payment?.message ||
+        "تم إنشاء المباراة، لكن الدفع لم يكتمل بعد.";
+
+      return;
+    }
+
     onlineMatchId = match.id;
 
     document.getElementById("onlineMatchCode").value =
@@ -830,12 +862,13 @@ async function createOnlineMatch(){
     await connectOnlineMatch();
 
     status.textContent =
-      "تم إنشاء المباراة. أرسل الرمز للاعبين الآخرين.";
+      "تم الدفع بنجاح وإنشاء المباراة. أرسل الرمز للاعبين.";
 
   }catch(e){
     status.textContent = "خطأ: " + e.message;
   }
 }
+
 
 async function joinOnlineMatch(){
   if(!db) return alert("الاتصال بقاعدة البيانات غير جاهز");
