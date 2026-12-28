@@ -504,7 +504,8 @@ game3d.appendChild(renderer.domElement);
 
 const controls3D=new THREE.OrbitControls(
   camera,
-  renderer.domElement
+  renderer.domElement 
+ controls3D.enabled = false;
 );
 
 controls3D.enableDamping=true;
@@ -1080,39 +1081,8 @@ ctx.quadraticCurveTo(x+3,y-14,x+7,y-12);
 ctx.stroke();ctx.restore();
 }
 
-function drawSnake(s){
-if(!s.alive)return;
-ctx.save();
-for(let i=s.body.length-1;i>=0;i--){
-const p=s.body[i],x=p.x*20+10,y=p.y*20+10,head=i===0;
-ctx.shadowColor=s.color;ctx.shadowBlur=head?20:12;
-const grad=ctx.createRadialGradient(x-4,y-5,1,x,y,11);
-grad.addColorStop(0,"#ffffff");
-grad.addColorStop(.18,s.color);
-grad.addColorStop(1,s.color+"88");
-ctx.fillStyle=grad;
-ctx.beginPath();ctx.arc(x,y,head?9:8,0,Math.PI*2);ctx.fill();
-if(head){
-ctx.shadowBlur=0;ctx.fillStyle="#06111b";
-ctx.beginPath();ctx.arc(x-3,y-3,1.8,0,Math.PI*2);ctx.fill();
-ctx.beginPath();ctx.arc(x+3,y+2,1.8,0,Math.PI*2);ctx.fill();
-}
-}
-ctx.restore();
-}
 
-function draw(){
-drawBackground();drawFood();snakes.forEach(drawSnake);
-if(!running&&snakes.length===0){
-ctx.textAlign="center";ctx.fillStyle="#21f0ad";
-ctx.font="bold 27px Arial";
-ctx.shadowColor="#21f0ad";ctx.shadowBlur=18;
-ctx.fillText("SNAKE ARENA",300,280);
-ctx.shadowBlur=0;ctx.font="16px Arial";
-ctx.fillStyle="#a8bfd8";
-ctx.fillText("اضغط ابدأ المباراة للعب",300,320);
-}
-}
+
 
 function updateUI(){
 document.getElementById("score").textContent=score;
