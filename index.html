@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Snake Arena</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <style>
 *{box-sizing:border-box}
 body{
@@ -69,9 +70,22 @@ input,textarea,select{
  background:linear-gradient(135deg,#21f0ad,#258de9,#a15aff);
  box-shadow:0 0 30px #21e6a144
 }
-canvas{
- display:block;width:100%;height:auto;
- aspect-ratio:1;background:#07111e;border-radius:13px
+#game3d{
+ display:block;
+ width:100%;
+ aspect-ratio:1;
+ height:auto;
+ min-height:300px;
+ background:#050914;
+ border-radius:13px;
+ overflow:hidden;
+ touch-action:pan-y;
+}
+#game3d canvas{
+ display:block;
+ width:100%;
+ height:100%;
+}
 }
 .controls{
  display:grid;grid-template-columns:repeat(3,65px);
@@ -232,7 +246,7 @@ small{color:#9db2cd;line-height:1.8}
 <div class="panel">
 <h3 class="page-title">⚡ ساحة المعركة</h3>
 <div class="game-wrap">
-<canvas id="game" width="600" height="600"></canvas>
+<div id="game3d"></div>
 </div>
 
 <div class="controls">
@@ -455,9 +469,371 @@ if(window.supabase){
  alert("تعذر تحميل مكتبة Supabase. تحقق من الإنترنت.");
 }
 
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
 const N=30,CELL=20;
+
+/* =================================
+   SNAKE ARENA - 3D GRAPHICS ENGINE
+================================= */
+
+const game3d=document.getElementById("game3d");
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050914);
+scene.fog=new THREE.Fog(0x050914,24,55);
+
+const camera=new THREE.PerspectiveCamera(
+  48,
+  1,
+  0.1,
+  100
+);
+
+camera.position.set(20,24,25);
+
+const renderer=new THREE.WebGLRenderer({
+  antialias:true,
+  alpha:false
+});
+
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+
+game3d.appendChild(renderer.domElement);
+
+const controls3D=new THREE.OrbitControls(
+  camera,
+  renderer.domElement
+);
+
+controls3D.enableDamping=true;
+controls3D.dampingFactor=0.06;
+controls3D.maxPolarAngle=Math.PI/2.05;
+controls3D.minDistance=15;
+controls3D.maxDistance=42;
+controls3D.target.set(0,0,0);
+
+/* الإضاءة */
+
+scene.add(new THREE.AmbientLight(0x7899bb,0.65));
+
+const mainLight=new THREE.DirectionalLight(0xffffff,1.2);
+mainLight.position.set(8,20,10);
+mainLight.castShadow=true;
+mainLight.shadow.mapSize.width=2048;
+mainLight.shadow.mapSize.height=2048;
+scene.add(mainLight);
+
+const greenLight=new THREE.PointLight(0x00ffad,2,25);
+greenLight.position.set(-8,5,-8);
+scene.add(greenLight);
+
+const blueLight=new THREE.PointLight(0x168cff,2,25);
+blueLight.position.set(8,5,8);
+scene.add(blueLight);
+
+/* أرضية الساحة */
+
+const floorGeometry=new THREE.PlaneGeometry(30,30);
+
+const floorMaterial=new THREE.MeshStandardMaterial({
+  color:0x09182b,
+  roughness:0.8,
+  metalness:0.25
+});
+
+const floor=new THREE.Mesh(floorGeometry,floorMaterial);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-0.15;
+floor.receiveShadow=true;
+scene.add(floor);
+
+/* شبكة الأرضية */
+
+const grid=new THREE.GridHelper(
+  30,
+  30,
+  0x18dba5,
+  0x173653
+);
+
+grid.position.y=-0.12;
+scene.add(grid);
+
+/* حدود الساحة */
+
+const wallMaterial=new THREE.MeshStandardMaterial({
+  color:0x087e72,
+  emissive:0x00b98a,
+  emissiveIntensity:0.7,
+  metalness:0.7,
+  roughness:0.3
+});
+
+function addWall(x,z,w,d){
+  const geometry=new THREE.BoxGeometry(w,0.7,d);
+  const wall=new THREE.Mesh(geometry,wallMaterial);
+  wall.position.set(x,0.2,z);
+  wall.castShadow=true;
+  wall.receiveShadow=true;
+  scene.add(wall);
+}
+
+addWall(0,15,30,0.25);
+addWall(0,-15,30,0.25);
+addWall(15,0,0.25,30);
+addWall(-15,0,0.25,30);
+
+/* مجموعة الثعابين والطعام */
+
+const snakeGroup=new THREE.Group();
+scene.add(snakeGroup);
+
+let foodMesh=null;
+let foodGlow=null;
+
+const sphereGeometry=new THREE.SphereGeometry(0.43,24,24);
+
+function gridPosition(p){
+  return {
+    x:p.x-14.5,
+    z:p.y-14.5
+  };
+}
+
+/* رسم الثعبان */
+
+function drawSnake3D(s){
+
+  if(!s.alive)return;
+
+  const color=new THREE.Color(s.color);
+
+  const bodyMaterial=new THREE.MeshStandardMaterial({
+    color:color,
+    emissive:color,
+    emissiveIntensity:0.25,
+    metalness:0.35,
+    roughness:0.3
+  });
+
+  s.body.forEach((p,i)=>{
+
+    const pos=gridPosition(p);
+    const isHead=i===0;
+
+    const geometry=new THREE.SphereGeometry(
+      isHead?0.53:0.43,
+      24,
+      24
+    );
+
+    const segment=new THREE.Mesh(
+      geometry,
+      bodyMaterial
+    );
+
+    segment.position.set(
+      pos.x,
+      isHead?0.55:0.43,
+      pos.z
+    );
+
+    segment.castShadow=true;
+    segment.receiveShadow=true;
+
+    snakeGroup.add(segment);
+
+    /* عيون الرأس */
+
+    if(isHead){
+
+      const eyeMaterial=new THREE.MeshStandardMaterial({
+        color:0xffffff,
+        emissive:0xffffff,
+        emissiveIntensity:0.3
+      });
+
+      const pupilMaterial=new THREE.MeshStandardMaterial({
+        color:0x06111b
+      });
+
+      let eyePositions=[
+        [-0.18,0.12,-0.28],
+        [0.18,0.12,-0.28]
+      ];
+
+      if(s.dir==="left"){
+        eyePositions=[
+          [-0.28,0.12,-0.18],
+          [-0.28,0.12,0.18]
+        ];
+      }
+
+      if(s.dir==="right"){
+        eyePositions=[
+          [0.28,0.12,-0.18],
+          [0.28,0.12,0.18]
+        ];
+      }
+
+      if(s.dir==="up"){
+        eyePositions=[
+          [-0.18,0.12,-0.28],
+          [0.18,0.12,-0.28]
+        ];
+      }
+
+      if(s.dir==="down"){
+        eyePositions=[
+          [-0.18,0.12,0.28],
+          [0.18,0.12,0.28]
+        ];
+      }
+
+      eyePositions.forEach(ep=>{
+
+        const eye=new THREE.Mesh(
+          new THREE.SphereGeometry(0.105,12,12),
+          eyeMaterial
+        );
+
+        eye.position.set(
+          pos.x+ep[0],
+          0.72,
+          pos.z+ep[2]
+        );
+
+        snakeGroup.add(eye);
+
+        const pupil=new THREE.Mesh(
+          new THREE.SphereGeometry(0.05,10,10),
+          pupilMaterial
+        );
+
+        pupil.position.set(
+          eye.position.x,
+          eye.position.y,
+          eye.position.z-0.07
+        );
+
+        snakeGroup.add(pupil);
+
+      });
+    }
+  });
+}
+
+/* رسم الطعام */
+
+function drawFood3D(){
+
+  if(!food)return;
+
+  const pos=gridPosition(food);
+
+  foodMesh=new THREE.Mesh(
+    new THREE.SphereGeometry(0.42,32,32),
+    new THREE.MeshStandardMaterial({
+      color:0xff2867,
+      emissive:0xff1455,
+      emissiveIntensity:1.5,
+      metalness:0.4,
+      roughness:0.2
+    })
+  );
+
+  foodMesh.position.set(pos.x,0.65,pos.z);
+  foodMesh.castShadow=true;
+  scene.add(foodMesh);
+
+  foodGlow=new THREE.PointLight(
+    0xff2867,
+    2,
+    4
+  );
+
+  foodGlow.position.copy(foodMesh.position);
+  scene.add(foodGlow);
+}
+
+/* تحديث الساحة */
+
+function draw(){
+
+  while(snakeGroup.children.length>0){
+
+    const object=snakeGroup.children[0];
+
+    snakeGroup.remove(object);
+
+    if(object.geometry)object.geometry.dispose();
+
+    if(object.material){
+      if(Array.isArray(object.material)){
+        object.material.forEach(m=>m.dispose());
+      }else{
+        object.material.dispose();
+      }
+    }
+  }
+
+  snakes.forEach(drawSnake3D);
+
+  if(foodMesh){
+    scene.remove(foodMesh);
+    foodMesh.geometry.dispose();
+    foodMesh.material.dispose();
+    foodMesh=null;
+  }
+
+  if(foodGlow){
+    scene.remove(foodGlow);
+    foodGlow.dispose();
+    foodGlow=null;
+  }
+
+  drawFood3D();
+}
+
+/* تحريك الكاميرا والمؤثرات */
+
+function animate3D(){
+
+  requestAnimationFrame(animate3D);
+
+  if(foodMesh){
+    foodMesh.position.y=
+      0.65+Math.sin(Date.now()*0.004)*0.12;
+
+    foodMesh.rotation.y+=0.025;
+  }
+
+  controls3D.update();
+
+  renderer.render(scene,camera);
+}
+
+/* تغيير حجم الساحة */
+
+function resize3D(){
+
+  const width=game3d.clientWidth;
+  const height=game3d.clientHeight;
+
+  if(!width||!height)return;
+
+  camera.aspect=width/height;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(width,height,false);
+}
+
+window.addEventListener("resize",resize3D);
+
+resize3D();
+animate3D();
 
 const colors=[
 "#20f0ad","#ff557d","#ffd166","#42baff","#b77cff",
