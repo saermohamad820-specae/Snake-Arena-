@@ -442,9 +442,9 @@ const colors=[
 "#ff9f43","#00d2d3","#f368e0","#a3cb38","#ee5253",
 "#48dbfb","#feca57","#9b72ff","#01c8a0","#ff9ff3",
 "#54a0ff","#10ac84","#d5e5ff","#ff6b6b","#f9ca24"
-];
-
-let snakes=[],food=null,score=0,running=false,timer=null;
+]
+ let snakes=[],food=null,score=0,running=false,timer=null;
+let countdownTimer=null;
 let direction="right",nextDirection="right",lang="ar",tickNumber=0;
 let currentUser=null;
 
@@ -493,7 +493,7 @@ food={x:15,y:15};
 }
 
 function startGame(){
-  if(running){
+  if(running || countdownTimer){
     statusText("المباراة تعمل بالفعل!");
     return;
   }
@@ -517,14 +517,14 @@ function startGame(){
   let countdown = 3;
   statusText("استعد! تبدأ المباراة خلال 3");
 
-  const countdownTimer = setInterval(()=>{
+  countdownTimer = setInterval(()=>{
     countdown--;
 
     if(countdown > 0){
       statusText("🐍 تبدأ المباراة خلال " + countdown);
     }else{
       clearInterval(countdownTimer);
-
+countdownTimer = null;
       running = true;
       statusText("🚀 انطلقت المباراة!");
       updateUI();
