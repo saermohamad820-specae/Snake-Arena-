@@ -616,7 +616,6 @@ function clearSnakeGraphics() {
 }
 
 /* رسم الثعبان */
-
 function drawSnake3D(s) {
   if (!s.alive || !s.body.length) return;
 
@@ -632,9 +631,12 @@ function drawSnake3D(s) {
 
   const points = s.body.map(p => {
     const pos = gridPosition(p);
-    return new THREE.Vector3(pos.x, 0.38, pos.z); 
-   drawSnakeNumber(s, snakes.indexOf(s) + 1);
-  }); 
+    return new THREE.Vector3(pos.x, 0.38, pos.z);
+  });
+
+  // بقية رسم جسم الثعبان تبقى كما هي عندك
+}
+
  function drawSnakeNumber(s, number) {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
