@@ -916,6 +916,8 @@ function startGame(){
   }
 
   clearInterval(timer);
+  clearInterval(countdownTimer);
+  clearInterval(matchTimer);
 
   const count = Number(document.getElementById("playerCount").value);
 
@@ -941,13 +943,42 @@ function startGame(){
       statusText("🐍 تبدأ المباراة خلال " + countdown);
     }else{
       clearInterval(countdownTimer);
-countdownTimer = null;
+      countdownTimer = null;
+
       running = true;
-      statusText("🚀 انطلقت المباراة!");
+      matchTimeLeft = 420;
+
+      statusText("🚀 انطلقت المباراة! المدة 7 دقائق");
       updateUI();
       draw();
 
       timer = setInterval(tick,135);
+
+      matchTimer = setInterval(()=>{
+        if(!running){
+          clearInterval(matchTimer);
+          return;
+        }
+
+        matchTimeLeft--;
+
+        if(matchTimeLeft <= 0){
+          running = false;
+          clearInterval(timer);
+          clearInterval(matchTimer);
+
+          const alive = snakes.filter(s=>s.alive);
+
+          if(alive.length > 0){
+            statusText("🏆 الفائز: آخر ثعبان حي!");
+          }else{
+            statusText("انتهت المباراة!");
+          }
+
+          updateUI();
+          draw();
+        }
+      },1000);
     }
   },1000);
 }
@@ -1043,7 +1074,8 @@ tickNumber++;
 const plans=snakes.map((s,i)=>{
 if(!s.alive)return null;
 if(i===0){
-s.dir=nextDirection;direction=nextDirection;
+s.dir=nextDirection;
+direction=nextDirection;
 }else{
 botMove(s);
 }
@@ -1091,12 +1123,15 @@ p.s.body.pop();
 }
 }
 
-const alive=snakes.filter(s=>s.alive).length;
-if(!snakes[0]?.alive||alive<=1){
-running=false;clearInterval(timer);
-statusText("انتهت المباراة!");
+const alive=snakes.filter(s=>s.alive);
+if(alive.length<=1){
+running=false;
+clearInterval(timer);
+statusText(alive.length===1?"الفائز: آخر ثعبان حي!":"انتهت المباراة!");
 }
-updateUI();draw();
+
+updateUI();
+draw();
 }
 
 function drawBackground(){
