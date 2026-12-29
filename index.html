@@ -618,13 +618,14 @@ function clearSnakeGraphics() {
 }
 
 /* رسم الثعبان */
+
 function drawSnake3D(s) {
   if (!s.alive || !s.body.length) return;
 
   const color = new THREE.Color(s.color);
 
   const material = new THREE.MeshStandardMaterial({
-    color,
+    color: color,
     emissive: color,
     emissiveIntensity: 0.55,
     roughness: 0.27,
@@ -636,50 +637,11 @@ function drawSnake3D(s) {
     return new THREE.Vector3(pos.x, 0.38, pos.z);
   });
 
-  // بقية رسم جسم الثعبان تبقى كما هي عندك
-}
-
- function drawSnakeNumber(s, number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 128;
-
-  const c = canvas.getContext("2d");
-
-  c.fillStyle = s.color || "#21f0ad";
-  c.strokeStyle = "#ffffff";
-  c.lineWidth = 9;
-  c.font = "bold 76px Arial";
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-
-  c.strokeText("PLAYER " + number, 128, 64);
-  c.fillText("PLAYER " + number, 128, 64);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  const material = new THREE.SpriteMaterial({
-    map: texture,
-    transparent: true,
-    depthTest: false
-  });
-
-  const label = new THREE.Sprite(material);
-  label.position.set(
-    s.body[0].x - N / 2 + 0.5,
-    1.2,
-    s.body[0].y - N / 2 + 0.5
-  );
-
-  label.scale.set(2.8, 1.4, 1);
-  snakeGroup.add(label);
-}
-
-  /* جسم ناعم ومتصل */
-
+  /* جسم الثعبان الناعم */
   if (points.length >= 2) {
     const curve = new THREE.CatmullRomCurve3(points);
 
-    const bodyGeometry = new THREE.TubeGeometry(
+    const geometry = new THREE.TubeGeometry(
       curve,
       Math.max(32, points.length * 10),
       0.36,
@@ -687,12 +649,11 @@ function drawSnake3D(s) {
       false
     );
 
-    const body = new THREE.Mesh(bodyGeometry, material);
+    const body = new THREE.Mesh(geometry, material);
     snakeGroup.add(body);
   }
 
   /* حلقات الجسم */
-
   s.body.forEach((p, i) => {
     if (i === 0) return;
 
@@ -710,7 +671,6 @@ function drawSnake3D(s) {
   });
 
   /* الرأس */
-
   const head = gridPosition(s.body[0]);
 
   const headMesh = new THREE.Mesh(
@@ -721,8 +681,7 @@ function drawSnake3D(s) {
   headMesh.position.set(head.x, 0.52, head.z);
   snakeGroup.add(headMesh);
 
-  /* تحديد اتجاه العينين */
-
+  /* العينان */
   let eyes;
 
   if (s.dir === "right") {
@@ -736,18 +695,12 @@ function drawSnake3D(s) {
   }
 
   eyes.forEach(([ex, ez]) => {
-
     const eye = new THREE.Mesh(
       new THREE.SphereGeometry(0.145, 16, 16),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
 
-    eye.position.set(
-      head.x + ex,
-      0.86,
-      head.z + ez
-    );
-
+    eye.position.set(head.x + ex, 0.86, head.z + ez);
     snakeGroup.add(eye);
 
     const pupil = new THREE.Mesh(
@@ -755,15 +708,12 @@ function drawSnake3D(s) {
       new THREE.MeshBasicMaterial({ color: 0x050505 })
     );
 
-    pupil.position.set(
-      eye.position.x,
-      0.98,
-      eye.position.z
-    );
-
+    pupil.position.set(eye.position.x, 0.98, eye.position.z);
     snakeGroup.add(pupil);
   });
 }
+
+
 
 /* الطعام المضيء */
 
@@ -863,7 +813,7 @@ const colors=[
 "#54a0ff","#10ac84","#d5e5ff","#ff6b6b","#f9ca24"
 ]
  let snakes=[],food=null,score=0,running=false,timer=null;
-let countdownTimer=null;
+
 let direction="right",nextDirection="right",lang="ar",tickNumber=0;
 let currentUser=null;
 
