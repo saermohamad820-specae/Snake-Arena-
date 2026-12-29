@@ -471,370 +471,351 @@ if(window.supabase){
 
 const N=30,CELL=20;
 
-/* =================================
-   SNAKE ARENA - 3D GRAPHICS ENGINE
-================================= */
+/* =====================================
+   SNAKE ARENA - PREMIUM 3D GRAPHICS
+===================================== */
 
-const game3d=document.getElementById("game3d");
+const game3d = document.getElementById("game3d");
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x050914);
-scene.fog=new THREE.Fog(0x050914,24,55);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020609);
 
-const camera=new THREE.PerspectiveCamera(
-  48,
-  1,
-  0.1,
-  100
+const camera = new THREE.OrthographicCamera(
+  -16, 16, 16, -16, 0.1, 100
 );
 
-camera.position.set(20,24,25);
+camera.position.set(0, 35, 0.01);
+camera.up.set(0, 0, -1);
+camera.lookAt(0, 0, 0);
 
-const renderer=new THREE.WebGLRenderer({
-  antialias:true,
-  alpha:false
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: false
 });
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = false;
 
 game3d.appendChild(renderer.domElement);
 
-const controls3D=new THREE.OrbitControls(
-  camera,
-  renderer.domElement
-);
-
-controls3D.enabled = false;
-
-controls3D.enableDamping=true;
-controls3D.dampingFactor=0.06;
-controls3D.maxPolarAngle=Math.PI/2.05;
-controls3D.minDistance=15;
-controls3D.maxDistance=42;
-controls3D.target.set(0,0,0);
-
 /* الإضاءة */
 
-scene.add(new THREE.AmbientLight(0x7899bb,0.65));
+scene.add(new THREE.AmbientLight(0xffffff, 1.1));
 
-const mainLight=new THREE.DirectionalLight(0xffffff,1.2);
-mainLight.position.set(8,20,10);
-mainLight.castShadow=true;
-mainLight.shadow.mapSize.width=2048;
-mainLight.shadow.mapSize.height=2048;
+const mainLight = new THREE.DirectionalLight(0xffffff, 1.5);
+mainLight.position.set(0, 15, 5);
 scene.add(mainLight);
 
-const greenLight=new THREE.PointLight(0x00ffad,2,25);
-greenLight.position.set(-8,5,-8);
+const greenLight = new THREE.PointLight(0x00ff55, 2, 35);
+greenLight.position.set(-10, 5, -10);
 scene.add(greenLight);
 
-const blueLight=new THREE.PointLight(0x168cff,2,25);
-blueLight.position.set(8,5,8);
+const blueLight = new THREE.PointLight(0x0088ff, 2, 35);
+blueLight.position.set(10, 5, 10);
 scene.add(blueLight);
 
-/* أرضية الساحة */
+/* أرضية سوداء */
 
-const floorGeometry=new THREE.PlaneGeometry(30,30);
-
-const floorMaterial=new THREE.MeshStandardMaterial({
-  color:0x09182b,
-  roughness:0.8,
-  metalness:0.25
-});
-
-const floor=new THREE.Mesh(floorGeometry,floorMaterial);
-floor.rotation.x=-Math.PI/2;
-floor.position.y=-0.15;
-floor.receiveShadow=true;
-scene.add(floor);
-
-/* شبكة الأرضية */
-
-const grid=new THREE.GridHelper(
-  30,
-  30,
-  0x18dba5,
-  0x173653
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(30, 30),
+  new THREE.MeshStandardMaterial({
+    color: 0x020609,
+    roughness: 0.9,
+    metalness: 0
+  })
 );
 
-grid.position.y=-0.12;
-scene.add(grid);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.15;
+scene.add(floor);
 
-/* حدود الساحة */
+/* حدود الساحة المضيئة */
 
-const wallMaterial=new THREE.MeshStandardMaterial({
-  color:0x087e72,
-  emissive:0x00b98a,
-  emissiveIntensity:0.7,
-  metalness:0.7,
-  roughness:0.3
-});
+function addRail(x, z, width, depth, color) {
+  const rail = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.12, depth),
+    new THREE.MeshBasicMaterial({ color })
+  );
 
-function addWall(x,z,w,d){
-  const geometry=new THREE.BoxGeometry(w,0.7,d);
-  const wall=new THREE.Mesh(geometry,wallMaterial);
-  wall.position.set(x,0.2,z);
-  wall.castShadow=true;
-  wall.receiveShadow=true;
-  scene.add(wall);
+  rail.position.set(x, 0.15, z);
+  scene.add(rail);
 }
 
-addWall(0,15,30,0.25);
-addWall(0,-15,30,0.25);
-addWall(15,0,0.25,30);
-addWall(-15,0,0.25,30);
+addRail(0, -15, 30, 0.12, 0x00ffad);
+addRail(0, 15, 30, 0.12, 0x00aaff);
+addRail(-15, 0, 0.12, 30, 0x00ffad);
+addRail(15, 0, 0.12, 30, 0xa855ff);
 
-/* مجموعة الثعابين والطعام */
+/* نقاط الطاقة المنتشرة */
 
-const snakeGroup=new THREE.Group();
+const pelletGroup = new THREE.Group();
+scene.add(pelletGroup);
+
+const pelletColors = [
+  0x00ff55,
+  0x00cfff,
+  0xff00ff,
+  0xffff00,
+  0xff3366
+];
+
+for (let i = 0; i < 65; i++) {
+  const color = pelletColors[
+    Math.floor(Math.random() * pelletColors.length)
+  ];
+
+  const pellet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 12, 12),
+    new THREE.MeshBasicMaterial({
+      color,
+      toneMapped: false
+    })
+  );
+
+  pellet.position.set(
+    Math.random() * 28 - 14,
+    0.22,
+    Math.random() * 28 - 14
+  );
+
+  pelletGroup.add(pellet);
+}
+
+/* مجموعة الثعابين */
+
+const snakeGroup = new THREE.Group();
 scene.add(snakeGroup);
 
-let foodMesh=null;
-let foodGlow=null;
+let foodMesh = null;
+let foodGlow = null;
 
-const sphereGeometry=new THREE.SphereGeometry(0.43,24,24);
-
-function gridPosition(p){
+function gridPosition(p) {
   return {
-    x:p.x-14.5,
-    z:p.y-14.5
+    x: p.x - 14.5,
+    z: p.y - 14.5
   };
+}
+
+/* تنظيف الرسومات القديمة */
+
+function clearSnakeGraphics() {
+  snakeGroup.traverse(obj => {
+    if (obj.geometry) obj.geometry.dispose();
+
+    if (obj.material) {
+      if (Array.isArray(obj.material)) {
+        obj.material.forEach(m => m.dispose());
+      } else {
+        obj.material.dispose();
+      }
+    }
+  });
+
+  snakeGroup.clear();
 }
 
 /* رسم الثعبان */
 
-function drawSnake3D(s){
+function drawSnake3D(s) {
+  if (!s.alive || !s.body.length) return;
 
-  if(!s.alive)return;
+  const color = new THREE.Color(s.color);
 
-  const color=new THREE.Color(s.color);
-
-  const bodyMaterial=new THREE.MeshStandardMaterial({
-    color:color,
-    emissive:color,
-    emissiveIntensity:0.25,
-    metalness:0.35,
-    roughness:0.3
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: 0.55,
+    roughness: 0.27,
+    metalness: 0.15
   });
 
-  s.body.forEach((p,i)=>{
+  const points = s.body.map(p => {
+    const pos = gridPosition(p);
+    return new THREE.Vector3(pos.x, 0.38, pos.z);
+  });
 
-    const pos=gridPosition(p);
-    const isHead=i===0;
+  /* جسم ناعم ومتصل */
 
-    const geometry=new THREE.SphereGeometry(
-      isHead?0.53:0.43,
-      24,
-      24
+  if (points.length >= 2) {
+    const curve = new THREE.CatmullRomCurve3(points);
+
+    const bodyGeometry = new THREE.TubeGeometry(
+      curve,
+      Math.max(32, points.length * 10),
+      0.36,
+      12,
+      false
     );
 
-    const segment=new THREE.Mesh(
-      geometry,
-      bodyMaterial
+    const body = new THREE.Mesh(bodyGeometry, material);
+    snakeGroup.add(body);
+  }
+
+  /* حلقات الجسم */
+
+  s.body.forEach((p, i) => {
+    if (i === 0) return;
+
+    const pos = gridPosition(p);
+
+    const segment = new THREE.Mesh(
+      new THREE.SphereGeometry(0.355, 16, 12),
+      material
     );
 
-    segment.position.set(
-      pos.x,
-      isHead?0.55:0.43,
-      pos.z
-    );
-
-    segment.castShadow=true;
-    segment.receiveShadow=true;
+    segment.position.set(pos.x, 0.39, pos.z);
+    segment.scale.y = 0.8;
 
     snakeGroup.add(segment);
+  });
 
-    /* عيون الرأس */
+  /* الرأس */
 
-    if(isHead){
+  const head = gridPosition(s.body[0]);
 
-      const eyeMaterial=new THREE.MeshStandardMaterial({
-        color:0xffffff,
-        emissive:0xffffff,
-        emissiveIntensity:0.3
-      });
+  const headMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.49, 24, 24),
+    material
+  );
 
-      const pupilMaterial=new THREE.MeshStandardMaterial({
-        color:0x06111b
-      });
+  headMesh.position.set(head.x, 0.52, head.z);
+  snakeGroup.add(headMesh);
 
-      let eyePositions=[
-        [-0.18,0.12,-0.28],
-        [0.18,0.12,-0.28]
-      ];
+  /* تحديد اتجاه العينين */
 
-      if(s.dir==="left"){
-        eyePositions=[
-          [-0.28,0.12,-0.18],
-          [-0.28,0.12,0.18]
-        ];
-      }
+  let eyes;
 
-      if(s.dir==="right"){
-        eyePositions=[
-          [0.28,0.12,-0.18],
-          [0.28,0.12,0.18]
-        ];
-      }
+  if (s.dir === "right") {
+    eyes = [[0.22, -0.19], [0.22, 0.19]];
+  } else if (s.dir === "left") {
+    eyes = [[-0.22, -0.19], [-0.22, 0.19]];
+  } else if (s.dir === "up") {
+    eyes = [[-0.19, -0.22], [0.19, -0.22]];
+  } else {
+    eyes = [[-0.19, 0.22], [0.19, 0.22]];
+  }
 
-      if(s.dir==="up"){
-        eyePositions=[
-          [-0.18,0.12,-0.28],
-          [0.18,0.12,-0.28]
-        ];
-      }
+  eyes.forEach(([ex, ez]) => {
 
-      if(s.dir==="down"){
-        eyePositions=[
-          [-0.18,0.12,0.28],
-          [0.18,0.12,0.28]
-        ];
-      }
+    const eye = new THREE.Mesh(
+      new THREE.SphereGeometry(0.145, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
 
-      eyePositions.forEach(ep=>{
+    eye.position.set(
+      head.x + ex,
+      0.86,
+      head.z + ez
+    );
 
-        const eye=new THREE.Mesh(
-          new THREE.SphereGeometry(0.105,12,12),
-          eyeMaterial
-        );
+    snakeGroup.add(eye);
 
-        eye.position.set(
-          pos.x+ep[0],
-          0.72,
-          pos.z+ep[2]
-        );
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0x050505 })
+    );
 
-        snakeGroup.add(eye);
+    pupil.position.set(
+      eye.position.x,
+      0.98,
+      eye.position.z
+    );
 
-        const pupil=new THREE.Mesh(
-          new THREE.SphereGeometry(0.05,10,10),
-          pupilMaterial
-        );
-
-        pupil.position.set(
-          eye.position.x,
-          eye.position.y,
-          eye.position.z-0.07
-        );
-
-        snakeGroup.add(pupil);
-
-      });
-    }
+    snakeGroup.add(pupil);
   });
 }
 
-/* رسم الطعام */
+/* الطعام المضيء */
 
-function drawFood3D(){
+function drawFood3D() {
+  if (!food) return;
 
-  if(!food)return;
+  const pos = gridPosition(food);
 
-  const pos=gridPosition(food);
-
-  foodMesh=new THREE.Mesh(
-    new THREE.SphereGeometry(0.42,32,32),
-    new THREE.MeshStandardMaterial({
-      color:0xff2867,
-      emissive:0xff1455,
-      emissiveIntensity:1.5,
-      metalness:0.4,
-      roughness:0.2
+  foodMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 20, 20),
+    new THREE.MeshBasicMaterial({
+      color: 0xff2867,
+      toneMapped: false
     })
   );
 
-  foodMesh.position.set(pos.x,0.65,pos.z);
-  foodMesh.castShadow=true;
+  foodMesh.position.set(pos.x, 0.35, pos.z);
   scene.add(foodMesh);
 
-  foodGlow=new THREE.PointLight(
+  foodGlow = new THREE.PointLight(
     0xff2867,
     2,
-    4
+    3
   );
 
-  foodGlow.position.copy(foodMesh.position);
+  foodGlow.position.set(pos.x, 0.7, pos.z);
   scene.add(foodGlow);
 }
 
 /* تحديث الساحة */
 
-function draw(){
+function draw() {
 
-  while(snakeGroup.children.length>0){
+  clearSnakeGraphics();
 
-    const object=snakeGroup.children[0];
+  snakes.forEach(s => drawSnake3D(s));
 
-    snakeGroup.remove(object);
-
-    if(object.geometry)object.geometry.dispose();
-
-    if(object.material){
-      if(Array.isArray(object.material)){
-        object.material.forEach(m=>m.dispose());
-      }else{
-        object.material.dispose();
-      }
-    }
-  }
-
-  snakes.forEach(drawSnake3D);
-
-  if(foodMesh){
+  if (foodMesh) {
     scene.remove(foodMesh);
     foodMesh.geometry.dispose();
     foodMesh.material.dispose();
-    foodMesh=null;
+    foodMesh = null;
   }
 
- if(foodGlow){
-  scene.remove(foodGlow);
-  foodGlow=null;
-}
+  if (foodGlow) {
+    scene.remove(foodGlow);
+    foodGlow = null;
+  }
 
   drawFood3D();
 }
 
-/* تحريك الكاميرا والمؤثرات */
+/* حركة الطعام */
 
-function animate3D(){
-
+function animate3D() {
   requestAnimationFrame(animate3D);
 
-  if(foodMesh){
-    foodMesh.position.y=
-      0.65+Math.sin(Date.now()*0.004)*0.12;
-
-    foodMesh.rotation.y+=0.025;
+  if (foodMesh) {
+    foodMesh.scale.setScalar(
+      1 + Math.sin(Date.now() * 0.006) * 0.15
+    );
   }
 
-  controls3D.update();
-
-  renderer.render(scene,camera);
+  renderer.render(scene, camera);
 }
 
 /* تغيير حجم الساحة */
 
-function resize3D(){
+function resize3D() {
+  const width = game3d.clientWidth;
+  const height = game3d.clientHeight;
 
-  const width=game3d.clientWidth;
-  const height=game3d.clientHeight;
+  if (!width || !height) return;
 
-  if(!width||!height)return;
+  const aspect = width / height;
 
-  camera.aspect=width/height;
+  camera.left = -16 * aspect;
+  camera.right = 16 * aspect;
+  camera.top = 16;
+  camera.bottom = -16;
+
   camera.updateProjectionMatrix();
 
-  renderer.setSize(width,height,false);
+  renderer.setSize(width, height, false);
 }
 
-window.addEventListener("resize",resize3D);
+window.addEventListener("resize", resize3D);
 
 resize3D();
 animate3D();
+   
 
 const colors=[
 "#20f0ad","#ff557d","#ffd166","#42baff","#b77cff",
