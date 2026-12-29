@@ -940,7 +940,39 @@ document.getElementById("status").textContent=t;
 function turn(d){
 if(running&&d!==opposite[direction])nextDirection=d;
 }
+/* =================================
+   SNAKE ARENA - TOUCH CONTROLS
+================================= */
 
+let touchStartX = 0;
+let touchStartY = 0;
+
+game3d.style.touchAction = "none";
+
+game3d.addEventListener("touchstart", function(e) {
+  const touch = e.touches[0];
+
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+
+}, { passive: true });
+
+game3d.addEventListener("touchend", function(e) {
+
+  const touch = e.changedTouches[0];
+
+  const dx = touch.clientX - touchStartX;
+  const dy = touch.clientY - touchStartY;
+
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 15) return;
+
+  if (Math.abs(dx) > Math.abs(dy)) {
+    turn(dx > 0 ? "right" : "left");
+  } else {
+    turn(dy > 0 ? "down" : "up");
+  }
+
+}, { passive: true });
 document.addEventListener("keydown",e=>{
 const keys={
 ArrowUp:"up",ArrowDown:"down",
