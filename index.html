@@ -1123,12 +1123,18 @@ createFood();
 p.s.body.pop();
 }
 }
-
 const alive=snakes.filter(s=>s.alive);
+
 if(alive.length<=1){
-running=false;
-clearInterval(timer);
-statusText(alive.length===1?"الفائز: آخر ثعبان حي!":"انتهت المباراة!");
+  running=false;
+  clearInterval(timer);
+  clearInterval(matchTimer);
+
+  if(alive.length===1){
+    statusText("🏆 الفائز: "+alive[0].name);
+  }else{
+    statusText("انتهت المباراة دون فائز");
+  }
 }
 
 updateUI();
