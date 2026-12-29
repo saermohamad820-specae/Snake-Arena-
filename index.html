@@ -632,8 +632,43 @@ function drawSnake3D(s) {
 
   const points = s.body.map(p => {
     const pos = gridPosition(p);
-    return new THREE.Vector3(pos.x, 0.38, pos.z);
+    return new THREE.Vector3(pos.x, 0.38, pos.z); 
+   drawSnakeNumber(s, snakes.indexOf(s) + 1);
+  }); 
+ function drawSnakeNumber(s, number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 128;
+
+  const c = canvas.getContext("2d");
+
+  c.fillStyle = s.color || "#21f0ad";
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = 9;
+  c.font = "bold 76px Arial";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+
+  c.strokeText("PLAYER " + number, 128, 64);
+  c.fillText("PLAYER " + number, 128, 64);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false
   });
+
+  const label = new THREE.Sprite(material);
+  label.position.set(
+    s.body[0].x - N / 2 + 0.5,
+    1.2,
+    s.body[0].y - N / 2 + 0.5
+  );
+
+  label.scale.set(2.8, 1.4, 1);
+  snakeGroup.add(label);
+}
 
   /* جسم ناعم ومتصل */
 
