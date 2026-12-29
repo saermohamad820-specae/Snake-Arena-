@@ -441,7 +441,8 @@ async function copyPlayerToken(){
   }
 }
 let db=null;
-
+let matchTimer = null;
+let matchTimeLeft = 420;
 if(window.supabase){
  db=window.supabase.createClient(
    SUPABASE_URL,
