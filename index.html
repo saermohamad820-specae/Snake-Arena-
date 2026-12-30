@@ -816,7 +816,8 @@ const colors=[
 
 let direction="right",nextDirection="right",lang="ar",tickNumber=0;
 let currentUser=null;
-
+let mySnakeIndex = 0; 
+ let isMatchHost = false;
 const opposite={
 up:"down",down:"up",left:"right",right:"left"
 };
@@ -837,7 +838,9 @@ const positions=[
 ];
 const [x,y]=positions[i];
 const d=i===0?"right":(["right","left","down","up"][i%4]);
-return {
+return { 
+ playerIndex:i, 
+ userId:null,
 name:i===0?"أنت":"لاعب "+(i+1),
 body:[
 {x,y},
@@ -861,7 +864,11 @@ food=p;return;
 food={x:15,y:15};
 }
 
-function startGame(){
+function startGame(){ 
+ if(onlineChannel && !isMatchHost){
+  statusText("⏳ بانتظار المضيف لبدء المباراة...");
+  return;
+}
   if(running || countdownTimer){
     statusText("المباراة تعمل بالفعل!");
     return;
@@ -873,7 +880,10 @@ function startGame(){
 
   const count = Number(document.getElementById("playerCount").value);
 
-  snakes = Array.from({length:count},(_,i)=>makeSnake(i));
+  snakes = Array.from({length:count},(_,i)=>makeSnake(i)); 
+ snakes.forEach((s,i)=>{
+  s.playerIndex=i;
+});
   score = 0;
   direction = "right";
   nextDirection = "right";
@@ -958,7 +968,21 @@ document.getElementById("status").textContent=t;
 }
 
 function turn(d){
-if(running&&d!==opposite[direction])nextDirection=d;
+  if(!running || d===opposite[direction]) return;
+
+  nextDirection=d;
+  direction=d;
+
+  if(onlineChannel && currentUser){
+    onlineChannel.send({
+      type:"broadcast",
+      event:"player-direction",
+      payload:{
+        user_id:currentUser.id,
+        direction:d
+      }
+    });
+  }
 }
 /* =================================
    SNAKE ARENA - TOUCH CONTROLS
@@ -1024,15 +1048,11 @@ if(!running)return;
 tickNumber++;
 
 const plans=snakes.map((s,i)=>{
-if(!s.alive)return null;
-if(i===0){
-s.dir=nextDirection;
-direction=nextDirection;
-}else{
-botMove(s);
-}
-
+if(!s.alive)return null; 
+ if(s.playerIndex !== mySnakeIndex) return null;
 const head=next(s.body[0],s.dir);
+
+
 return {
 s,i,head,
 ate:head.x===food.x&&head.y===food.y,
@@ -1089,6 +1109,22 @@ if(alive.length<=1){
 }
 
 updateUI();
+ updateUI();
+
+if(isMatchHost && onlineChannel && currentUser){
+  onlineChannel.send({
+    type:"broadcast",
+    event:"match-update",
+    payload:{
+      snakes:snakes,
+      food:food,
+      score:score,
+      running:running
+    }
+  });
+}
+
+draw();
 draw();
 }
 
@@ -1266,7 +1302,8 @@ async function createOnlineMatch(){
     }
 
     onlineMatchId = match.id;
-
+mySnakeIndex = 0;
+isMatchHost = true;
     document.getElementById("onlineMatchCode").value =
       match.id;
 
@@ -1282,6 +1319,7 @@ async function createOnlineMatch(){
 
 
 async function joinOnlineMatch(){
+
   if(!db) return alert("الاتصال بقاعدة البيانات غير جاهز");
 
   if(!currentUser)
@@ -1296,6 +1334,7 @@ async function joinOnlineMatch(){
   if(!code) return alert("أدخل رمز المباراة");
 
   try{
+
     status.textContent = "جارٍ الانضمام...";
 
     const {data:match,error:matchError} = await db
@@ -1320,32 +1359,151 @@ async function joinOnlineMatch(){
     if(joinError) throw joinError;
 
     onlineMatchId = match.id;
+    isMatchHost = false;
+    mySnakeIndex = -1;
 
     await connectOnlineMatch();
 
-    status.textContent = "انضممت إلى المباراة بنجاح.";
+    status.textContent =
+      "انضممت إلى الغرفة. بانتظار المضيف.";
 
   }catch(e){
+
     status.textContent = "تعذر الانضمام: " + e.message;
+
   }
 }
 
 async function connectOnlineMatch(){
-  if(onlineChannel){
-    await db.removeChannel(onlineChannel);
+
+  if(!db || !onlineMatchId || !currentUser){
+    throw new Error("بيانات المباراة غير مكتملة");
   }
 
-  onlineChannel = db
-    .channel("match-" + onlineMatchId)
-    .on("broadcast",{event:"match-update"},({payload})=>{
-      console.log("تحديث المباراة:",payload);
-    })
-    .subscribe((status)=>{
-      if(status === "SUBSCRIBED"){
-        console.log("اتصال المباراة جاهز");
+  if(onlineChannel){
+    await db.removeChannel(onlineChannel);
+    onlineChannel = null;
+  }
+
+  const status = document.getElementById("onlineStatus");
+
+  onlineChannel = db.channel(
+    "match-" + onlineMatchId,
+    {
+      config:{
+        presence:{
+          key:currentUser.id
+        },
+        broadcast:{
+          self:false
+        }
       }
+    }
+  );
+
+  
+    
+onlineChannel
+  .on("presence",{event:"sync"},()=>{
+  const presence = onlineChannel.presenceState();
+  const players = Object.values(presence).flat();
+
+  const maxPlayers = Number(
+    document.getElementById("playerCount").value
+  ) || 20;
+
+  status.textContent =
+    "👥 اللاعبون المتصلون: " +
+    players.length + " / " + maxPlayers;
+
+  if(players.length >= 4){
+    status.textContent =
+      "✅ اكتمل الحد الأدنى للاعبين: " +
+      players.length + " / " + maxPlayers;
+  }
+
+})
+  if(!payload) return;
+
+  if(payload.snakes){
+    snakes = payload.snakes;
+  }
+
+  if(payload.food){
+    food = payload.food;
+  }
+
+  if(typeof payload.score === "number"){
+    score = payload.score;
+  }
+
+  if(typeof payload.running === "boolean"){
+    running = payload.running;
+  }
+
+  updateUI();
+  draw();
+
+})
+
+  const player = snakes.find(
+    s => s.userId === payload.user_id
+  );
+ 
+
+  if(!player) return;
+
+  if(payload.direction !== opposite[player.dir]){
+    player.dir = payload.direction; 
+  }
+
+})
+.on("broadcast",{event:"match-update"},({payload})=>{
+
+  if(!payload) return;
+
+  if(payload.snakes){
+    snakes = payload.snakes;
+  }
+
+  if(payload.food){
+    food = payload.food;
+  }
+
+  if(typeof payload.score === "number"){
+    score = payload.score;
+  }
+
+  if(typeof payload.running === "boolean"){
+    running = payload.running;
+  }
+
+  updateUI();
+  draw();
+
+})
+    .subscribe(async state=>{
+
+      if(state === "SUBSCRIBED"){
+
+        await onlineChannel.track({
+  user_id:currentUser.id,
+  snake_index:mySnakeIndex,
+  direction:nextDirection,
+  joined_at:new Date().toISOString()
+});
+
+        status.textContent =
+          "🟢 متصل بالغرفة، بانتظار اللاعبين.";
+      }
+
+      if(state === "CHANNEL_ERROR"){
+        status.textContent = "تعذر الاتصال بالغرفة.";
+      }
+
     });
 }
+
 let chatChannel=null;
 
 async function connectChat(){
