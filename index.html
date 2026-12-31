@@ -840,7 +840,7 @@ const [x,y]=positions[i];
 const d=i===0?"right":(["right","left","down","up"][i%4]);
 return { 
  playerIndex:i, 
- userId:null,
+ userId:(i === mySnakeIndex && currentUser) ? currentUser.id : null,
 name:i===0?"أنت":"لاعب "+(i+1),
 body:[
 {x,y},
@@ -882,8 +882,12 @@ function startGame(){
 
   snakes = Array.from({length:count},(_,i)=>makeSnake(i)); 
  snakes.forEach((s,i)=>{
-  s.playerIndex=i;
+  s.playerIndex = i;
+  if(i === mySnakeIndex && currentUser){
+    s.userId = currentUser.id;
+  }
 });
+ 
   score = 0;
   direction = "right";
   nextDirection = "right";
@@ -968,11 +972,12 @@ document.getElementById("status").textContent=t;
 }
 
 function turn(d){
-  if(!running || d===opposite[direction]) return;
+  if(!running || !snakes[mySnakeIndex] ||
+   d===opposite[snakes[mySnakeIndex].dir]) return;
 
-  nextDirection=d;
+nextDirection=d;
   direction=d;
-
+if(mySnakeIndex >= 0) snakes[mySnakeIndex].dir = d;
   if(onlineChannel && currentUser){
     onlineChannel.send({
       type:"broadcast",
@@ -1049,9 +1054,9 @@ tickNumber++;
 
 const plans=snakes.map((s,i)=>{
 if(!s.alive)return null; 
- if(s.playerIndex !== mySnakeIndex) return null;
+ if(!isMatchHost && s.playerIndex !== mySnakeIndex) return null;
 const head=next(s.body[0],s.dir);
-
+if(!head) return null;
 
 return {
 s,i,head,
@@ -1087,9 +1092,9 @@ if(!p)continue;
 if(p.hit){p.s.alive=false;continue;}
 p.s.body.unshift(p.head);
 if(p.ate){
-p.s.points++;
-if(p.i===0)score++;
-createFood();
+p.s.points++; 
+ if(p.s.playerIndex === mySnakeIndex) score++;
+if(isMatchHost) createFood();
 }else{
 p.s.body.pop();
 }
@@ -1109,9 +1114,10 @@ if(alive.length<=1){
 }
 
 updateUI();
- updateUI();
+ 
 
-if(isMatchHost && onlineChannel && currentUser){
+if(isMatchHost && onlineChannel && currentUser){ 
+ console.log("تم إرسال تحديث المباراة إلى اللاعبين");
   onlineChannel.send({
     type:"broadcast",
     event:"match-update",
@@ -1125,7 +1131,7 @@ if(isMatchHost && onlineChannel && currentUser){
 }
 
 draw();
-draw();
+
 }
 
 function drawBackground(){
@@ -1271,6 +1277,7 @@ async function createOnlineMatch(){
 
     if(playerError) throw playerError;
 
+
     status.textContent = "جارٍ التحقق من رسوم الدخول...";
 
     const {data:payment,error:paymentError} =
@@ -1348,6 +1355,23 @@ async function joinOnlineMatch(){
     if(match.status !== "waiting")
       throw new Error("هذه المباراة ليست مفتوحة للانضمام");
 
+  throw new Error("هذه المباراة ليست مفتوحة للانضمام");
+const {data:players, error:playersError} = await db
+  .from("snake_match_players")
+  .select("user_id")
+  .eq("match_id", match.id);
+
+if(playersError) throw playersError;
+if(players.some(p => p.user_id === currentUser.id)){
+  throw new Error("أنت مسجل بالفعل في هذه المباراة");
+}
+mySnakeIndex = players.length;
+
+if(mySnakeIndex >= match.max_players)
+  throw new Error("المباراة ممتلئة");
+
+
+
     const {error:joinError} = await db
       .from("snake_match_players")
       .insert({
@@ -1357,10 +1381,20 @@ async function joinOnlineMatch(){
       });
 
     if(joinError) throw joinError;
+const {data:payment,error:paymentError} =
+  await db.functions.invoke("pay-match-entry", {
+    body: {
+      match_id: match.id
+    }
+  });
 
+if(paymentError) throw paymentError;
+
+if(payment?.success !== true || payment?.entry_paid !== true){
+  throw new Error(payment?.message || "يجب دفع رسوم الدخول أولاً");
+}
     onlineMatchId = match.id;
-    isMatchHost = false;
-    mySnakeIndex = -1;
+isMatchHost = false;
 
     await connectOnlineMatch();
 
@@ -1446,63 +1480,165 @@ onlineChannel
 
 })
 
-  const player = snakes.find(
-    s => s.userId === payload.user_id
+  
+  onlineChannel.on(
+    "broadcast",
+    {event:"player-direction"},
+    ({payload})=>{
+
+      if(!payload) return;
+
+      const player = snakes.find(
+        s => s.userId === payload.user_id
+      );
+
+      if(!player) return;
+
+      if(
+        ["up","down","left","right"].includes(payload.direction) &&
+        payload.direction !== opposite[player.dir]
+      ){
+        player.dir = payload.direction;
+      }
+
+    }
   );
- 
 
-  if(!player) return;
-
-  if(payload.direction !== opposite[player.dir]){
-    player.dir = payload.direction; 
-  }
-
-})
-.on("broadcast",{event:"match-update"},({payload})=>{
-
+  onlineChannel.on(
+    "broadcast",
+    {event:"match-update"},
+    ({payload})=>{
   if(!payload) return;
 
-  if(payload.snakes){
-    snakes = payload.snakes;
+async function connectOnlineMatch(){
+
+  if(!db || !onlineMatchId || !currentUser){
+    throw new Error("بيانات المباراة غير مكتملة");
   }
 
-  if(payload.food){
-    food = payload.food;
+  if(onlineChannel){
+    await db.removeChannel(onlineChannel);
+    onlineChannel = null;
   }
 
-  if(typeof payload.score === "number"){
-    score = payload.score;
-  }
+  const status = document.getElementById("onlineStatus");
 
-  if(typeof payload.running === "boolean"){
-    running = payload.running;
-  }
+  onlineChannel = db.channel(
+    "match-" + onlineMatchId,
+    {
+      config:{
+        presence:{
+          key:currentUser.id
+        },
+        broadcast:{
+          self:false
+        }
+      }
+    }
+  );
 
-  updateUI();
-  draw();
+  // استقبال تحديثات المباراة
+  onlineChannel.on(
+    "broadcast",
+    {event:"match-update"},
+    ({payload})=>{
 
-})
-    .subscribe(async state=>{
+      if(!payload) return;
 
-      if(state === "SUBSCRIBED"){
-
-        await onlineChannel.track({
-  user_id:currentUser.id,
-  snake_index:mySnakeIndex,
-  direction:nextDirection,
-  joined_at:new Date().toISOString()
-});
-
-        status.textContent =
-          "🟢 متصل بالغرفة، بانتظار اللاعبين.";
+      if(payload.snakes){
+        snakes = payload.snakes;
       }
 
-      if(state === "CHANNEL_ERROR"){
-        status.textContent = "تعذر الاتصال بالغرفة.";
+      if(payload.food){
+        food = payload.food;
       }
 
-    });
+      if(typeof payload.score === "number"){
+        score = payload.score;
+      }
+
+      if(typeof payload.running === "boolean"){
+        running = payload.running;
+      }
+
+      updateUI();
+      draw();
+    }
+  );
+
+  // استقبال اتجاهات اللاعبين
+  onlineChannel.on(
+    "broadcast",
+    {event:"player-direction"},
+    ({payload})=>{
+
+      if(!payload) return;
+
+      const player = snakes.find(
+        s => s.userId === payload.user_id
+      );
+
+      if(!player) return;
+
+      if(
+        ["up","down","left","right"].includes(payload.direction) &&
+        payload.direction !== opposite[player.dir]
+      ){
+        player.dir = payload.direction;
+      }
+    }
+  );
+
+  // متابعة اللاعبين المتصلين
+  onlineChannel.on(
+    "presence",
+    {event:"sync"},
+    ()=>{
+
+      const presence = onlineChannel.presenceState();
+      const players = Object.values(presence).flat();
+
+      const maxPlayers = Number(
+        document.getElementById("playerCount").value
+      ) || 20;
+
+      status.textContent =
+        "👥 اللاعبون المتصلون: " +
+        players.length + " / " + maxPlayers;
+    }
+  );
+
+  // الاتصال بالغرفة
+  onlineChannel.subscribe(async state=>{
+
+    if(state === "SUBSCRIBED"){
+
+      await onlineChannel.track({
+        user_id:currentUser.id,
+        snake_index:mySnakeIndex, 
+       is_host:isMatchHost,
+        direction:nextDirection,
+        joined_at:new Date().toISOString()
+      });
+
+      status.textContent =
+        "🟢 متصل بالغرفة بنجاح.";
+    }
+
+    if(state === "CHANNEL_ERROR"){
+      status.textContent =
+        "❌ تعذر الاتصال بالغرفة.";
+    }
+
+    if(state === "TIMED_OUT"){
+      status.textContent =
+        "⏳ انتهت مهلة الاتصال، حاول مجدداً.";
+    }
+
+  });
+
 }
+
 
 let chatChannel=null;
 
