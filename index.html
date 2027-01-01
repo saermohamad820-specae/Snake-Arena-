@@ -86,7 +86,7 @@ input,textarea,select{
  width:100%;
  height:100%;
 }
-}
+
 .controls{
  display:grid;grid-template-columns:repeat(3,65px);
  justify-content:center;gap:7px;margin:15px auto
@@ -1355,7 +1355,7 @@ async function joinOnlineMatch(){
     if(match.status !== "waiting")
       throw new Error("هذه المباراة ليست مفتوحة للانضمام");
 
-  throw new Error("هذه المباراة ليست مفتوحة للانضمام");
+  
 const {data:players, error:playersError} = await db
   .from("snake_match_players")
   .select("user_id")
@@ -1407,121 +1407,17 @@ isMatchHost = false;
 
   }
 }
-
 async function connectOnlineMatch(){
 
   if(!db || !onlineMatchId || !currentUser){
-    throw new Error("بيانات المباراة غير مكتملة");
+    console.error("بيانات الاتصال بالمباراة غير مكتملة");
+    return;
   }
 
   if(onlineChannel){
     await db.removeChannel(onlineChannel);
     onlineChannel = null;
   }
-
-  const status = document.getElementById("onlineStatus");
-
-  onlineChannel = db.channel(
-    "match-" + onlineMatchId,
-    {
-      config:{
-        presence:{
-          key:currentUser.id
-        },
-        broadcast:{
-          self:false
-        }
-      }
-    }
-  );
-
-  
-    
-onlineChannel
-  .on("presence",{event:"sync"},()=>{
-  const presence = onlineChannel.presenceState();
-  const players = Object.values(presence).flat();
-
-  const maxPlayers = Number(
-    document.getElementById("playerCount").value
-  ) || 20;
-
-  status.textContent =
-    "👥 اللاعبون المتصلون: " +
-    players.length + " / " + maxPlayers;
-
-  if(players.length >= 4){
-    status.textContent =
-      "✅ اكتمل الحد الأدنى للاعبين: " +
-      players.length + " / " + maxPlayers;
-  }
-
-})
-  if(!payload) return;
-
-  if(payload.snakes){
-    snakes = payload.snakes;
-  }
-
-  if(payload.food){
-    food = payload.food;
-  }
-
-  if(typeof payload.score === "number"){
-    score = payload.score;
-  }
-
-  if(typeof payload.running === "boolean"){
-    running = payload.running;
-  }
-
-  updateUI();
-  draw();
-
-})
-
-  
-  onlineChannel.on(
-    "broadcast",
-    {event:"player-direction"},
-    ({payload})=>{
-
-      if(!payload) return;
-
-      const player = snakes.find(
-        s => s.userId === payload.user_id
-      );
-
-      if(!player) return;
-
-      if(
-        ["up","down","left","right"].includes(payload.direction) &&
-        payload.direction !== opposite[player.dir]
-      ){
-        player.dir = payload.direction;
-      }
-
-    }
-  );
-
-  onlineChannel.on(
-    "broadcast",
-    {event:"match-update"},
-    ({payload})=>{
-  if(!payload) return;
-
-async function connectOnlineMatch(){
-
-  if(!db || !onlineMatchId || !currentUser){
-    throw new Error("بيانات المباراة غير مكتملة");
-  }
-
-  if(onlineChannel){
-    await db.removeChannel(onlineChannel);
-    onlineChannel = null;
-  }
-
-  const status = document.getElementById("onlineStatus");
 
   onlineChannel = db.channel(
     "match-" + onlineMatchId,
@@ -1572,18 +1468,15 @@ async function connectOnlineMatch(){
     {event:"player-direction"},
     ({payload})=>{
 
-      if(!payload) return;
+      if(!payload || !payload.user_id || !payload.direction) return;
 
       const player = snakes.find(
-        s => s.userId === payload.user_id
+        s => s.user_id === payload.user_id
       );
 
       if(!player) return;
 
-      if(
-        ["up","down","left","right"].includes(payload.direction) &&
-        payload.direction !== opposite[player.dir]
-      ){
+      if(opposite[player.dir] !== payload.direction){
         player.dir = payload.direction;
       }
     }
@@ -1595,50 +1488,40 @@ async function connectOnlineMatch(){
     {event:"sync"},
     ()=>{
 
-      const presence = onlineChannel.presenceState();
-      const players = Object.values(presence).flat();
+      const presenceState = onlineChannel.presenceState();
+      const playersOnline = Object.keys(presenceState).length;
 
-      const maxPlayers = Number(
-        document.getElementById("playerCount").value
-      ) || 20;
+      const status = document.getElementById("onlineStatus");
 
-      status.textContent =
-        "👥 اللاعبون المتصلون: " +
-        players.length + " / " + maxPlayers;
+      if(status){
+        status.textContent = "اللاعبون المتصلون: " + playersOnline;
+      }
     }
   );
 
-  // الاتصال بالغرفة
-  onlineChannel.subscribe(async state=>{
+  // الاتصال بالقناة
+  onlineChannel.subscribe(async (state)=>{
 
     if(state === "SUBSCRIBED"){
 
       await onlineChannel.track({
         user_id:currentUser.id,
-        snake_index:mySnakeIndex, 
-       is_host:isMatchHost,
+        snake_index:mySnakeIndex,
+        is_host:isMatchHost,
         direction:nextDirection,
         joined_at:new Date().toISOString()
       });
 
-      status.textContent =
-        "🟢 متصل بالغرفة بنجاح.";
-    }
+      console.log("تم الاتصال بالمباراة بنجاح");
 
-    if(state === "CHANNEL_ERROR"){
-      status.textContent =
-        "❌ تعذر الاتصال بالغرفة.";
-    }
+    }else if(state === "CHANNEL_ERROR" || state === "TIMED_OUT"){
 
-    if(state === "TIMED_OUT"){
-      status.textContent =
-        "⏳ انتهت مهلة الاتصال، حاول مجدداً.";
-    }
+      console.error("تعذر الاتصال بالمباراة:", state);
 
+    }
   });
 
 }
-
 
 let chatChannel=null;
 
