@@ -886,13 +886,18 @@ function startGame(){
 
   const count = Number(document.getElementById("playerCount").value);
 
-  snakes = Array.from({length:count},(_,i)=>makeSnake(i)); 
- snakes.forEach((s,i)=>{
+  snakes = Array.from({length:count},(_,i)=>{
+  const s = makeSnake(i);
+
   s.playerIndex = i;
-  if(i === mySnakeIndex && currentUser){
-    s.userId = currentUser.id;
-  }
+  s.userId = null;
+
+  return s;
 });
+
+if(onlineChannel && currentUser && mySnakeIndex >= 0){
+  snakes[mySnakeIndex].userId = currentUser.id;
+}
  
   score = 0;
   direction = "right";
@@ -978,12 +983,17 @@ document.getElementById("status").textContent=t;
 }
 
 function turn(d){
-  if(!running || !snakes[mySnakeIndex] ||
-   d===opposite[snakes[mySnakeIndex].dir]) return;
 
-nextDirection=d;
-  direction=d;
-if(mySnakeIndex >= 0) snakes[mySnakeIndex].dir = d;
+  if(!running || mySnakeIndex < 0) return;
+
+  const mySnake = snakes[mySnakeIndex];
+
+  if(!mySnake || !mySnake.alive) return;
+
+  if(d === opposite[mySnake.dir]) return;
+
+  mySnake.dir = d;
+
   if(onlineChannel && currentUser){
     onlineChannel.send({
       type:"broadcast",
@@ -1334,7 +1344,8 @@ async function createOnlineMatch(){
       onlineMatchId = match.id;
 
       document.getElementById("onlineMatchCode").value =
-        match.id;
+  match.invite_code;
+      
 
       status.textContent =
         payment?.message ||
@@ -1346,8 +1357,9 @@ async function createOnlineMatch(){
     onlineMatchId = match.id;
 mySnakeIndex = 0;
 isMatchHost = true;
-    document.getElementById("onlineMatchCode").value =
-      match.id;
+
+document.getElementById("onlineMatchCode").value =
+  match.invite_code;
 
     await connectOnlineMatch();
 
@@ -1380,10 +1392,10 @@ async function joinOnlineMatch(){
     status.textContent = "جارٍ الانضمام...";
 
     const {data:match,error:matchError} = await db
-      .from("snake_matches")
-      .select("*")
-      .eq("id",code)
-      .single();
+  .from("snake_matches")
+  .select("*")
+  .eq("invite_code",code.toUpperCase())
+  .single();
 
     if(matchError) throw matchError;
 
@@ -1477,8 +1489,21 @@ async function connectOnlineMatch(){
       if(!payload) return;
 
       if(payload.snakes){
-        snakes = payload.snakes;
-      }
+  snakes = payload.snakes;
+
+  const presenceState = onlineChannel.presenceState();
+
+  Object.values(presenceState).forEach(records=>{
+    if(!records || !records.length) return;
+
+    const playerData = records[0];
+    const playerSnake = snakes[playerData.snake_index];
+
+    if(playerSnake){
+      playerSnake.userId = playerData.user_id;
+    }
+  });
+}
 
       if(payload.food){
         food = payload.food;
@@ -1506,8 +1531,8 @@ async function connectOnlineMatch(){
       if(!payload || !payload.user_id || !payload.direction) return;
 
       const player = snakes.find(
-        s => s.user_id === payload.user_id
-      );
+  s => s.userId === payload.user_id
+);
 
       if(!player) return;
 
@@ -1524,7 +1549,24 @@ async function connectOnlineMatch(){
     ()=>{
 
       const presenceState = onlineChannel.presenceState();
-      const playersOnline = Object.keys(presenceState).length;
+const playersOnline = Object.keys(presenceState).length;
+
+// ربط كل لاعب بالثعبان الخاص به
+Object.values(presenceState).forEach(records => {
+
+  if(!records || !records.length) return;
+
+  const playerData = records[0];
+
+  const playerSnake = snakes[playerData.snake_index];
+
+  if(playerSnake){
+    playerSnake.userId = playerData.user_id;
+  }
+
+});
+
+draw();
 
       const status = document.getElementById("onlineStatus");
 
@@ -1543,7 +1585,7 @@ async function connectOnlineMatch(){
         user_id:currentUser.id,
         snake_index:mySnakeIndex,
         is_host:isMatchHost,
-        direction:nextDirection,
+        direction: snakes[mySnakeIndex]?.dir || "right",
         joined_at:new Date().toISOString()
       });
 
