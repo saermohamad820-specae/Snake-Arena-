@@ -205,7 +205,13 @@ small{color:#9db2cd;line-height:1.8}
   <h3>🌐 المباريات عبر الإنترنت</h3>
 
   <input id="onlineMatchCode"
-         placeholder="رمز المباراة">
+         placeholder="رمز المباراة"> 
+ <button
+  type="button"
+  onclick="inviteFriends()"
+  style="background:#16a34a;color:white;padding:12px 18px;border:0;border-radius:12px;font-weight:bold;width:100%;margin-top:10px;">
+  📩 دعوة الأصدقاء واربح 10%
+</button>
 
   <button onclick="createOnlineMatch()">
     إنشاء مباراة
@@ -1184,18 +1190,47 @@ document.getElementById("players").innerHTML=snakes.map(s=>
 
 /* حساب اللاعب */
 async function signUp(){
-if(!db)return alert("الاتصال بقاعدة البيانات غير جاهز");
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-if(!email||password.length<8)
-return alert("أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل");
 
-const {data,error}=await db.auth.signUp({email,password});
-if(error)return alert(error.message);
-if(data.user){
-document.getElementById("accountStatus").textContent=
-"تم إرسال تأكيد البريد إن كان مطلوباً.";
-}
+  if(!db)
+    return alert("الاتصال بقاعدة البيانات غير جاهز");
+
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+
+  if(!email || password.length<8)
+    return alert("أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل");
+
+  try{
+
+    // قراءة رمز الدعوة من الرابط
+    const referralCode =
+      new URLSearchParams(location.search).get("ref");
+
+    const {data,error}=await db.auth.signUp({
+      email,
+      password,
+      options:{
+        data:{
+          referral_code_used: referralCode || null
+        }
+      }
+    });
+
+    if(error) throw error;
+
+    if(data.user){
+
+      document.getElementById("accountStatus").textContent =
+        "تم إرسال تأكيد البريد إن كان مطلوباً.";
+
+    }
+
+  }catch(error){
+
+    alert("خطأ في التسجيل: "+error.message);
+
+  }
+
 }
 
 async function signIn(){
@@ -1794,7 +1829,70 @@ updateUI();
     ownerBtn.style.display = "none";
   }
 })();
+async function inviteFriends(){
 
+  if(!db || !currentUser){
+    alert("سجل الدخول أولاً");
+    return;
+  }
+
+  try{
+
+    const {data:profile,error} = await db
+      .from("snake_profiles")
+      .select("referral_code")
+      .eq("id",currentUser.id)
+      .single();
+
+    if(error) throw error;
+
+    let code = profile.referral_code;
+
+    if(!code){
+
+      code = "SA" + crypto.randomUUID()
+        .replace(/-/g,"")
+        .slice(0,12)
+        .toUpperCase();
+
+      const {error:updateError} = await db
+        .from("snake_profiles")
+        .update({referral_code:code})
+        .eq("id",currentUser.id);
+
+      if(updateError) throw updateError;
+    }
+
+    const link = location.origin +
+      location.pathname + "?ref=" + code;
+
+    const message =
+      "🐍 انضم إليّ في Snake Arena!\n" +
+      "استخدم رابط دعوتي:\n" + link;
+
+    if(navigator.share){
+
+      await navigator.share({
+        title:"دعوة إلى Snake Arena",
+        text:message,
+        url:link
+      });
+
+    }else{
+
+      await navigator.clipboard.writeText(message);
+      alert("تم نسخ رابط الدعوة بنجاح!");
+
+    }
+
+  }catch(error){
+
+    console.error("Referral error:",error);
+    alert("حدث خطأ: " + error.message);
+
+  }
+
+}
 </script>
 </body>
 </html>
